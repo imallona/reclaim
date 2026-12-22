@@ -29,8 +29,7 @@ files:
     md5: 4f1122ce1c7f13299a68df6459a266d3
     size: 10661879995
 
-# Cell selection parameters. Defaults rationale documented in
-# docs/repogle_2022.md.
+# Cell selection parameters.
 selection:
   top_n_perturbations: 30
   n_controls: 1000

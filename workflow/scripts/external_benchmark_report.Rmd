@@ -239,8 +239,8 @@ if (nrow(cost_df) > 0 && any(!is.na(cost_df$max_rss_mb))) {
 ```{r skipped, results='asis'}
 cat("- TEtranscripts: included; bulk only; treats each SmartSeq2 cell as one sample.\n")
 cat("- scTE: included; sc only; consumes the multi-cell Chromium STARsolo BAM.\n")
-cat("- SQuIRE: optional; pinned to Python 3.6 and STAR 2.5.3a; may fail to install on newer machines. When unavailable, the harmoniser asserts on missing overlap and SQuIRE is dropped from this report. See docs/external_tool_benchmark.md for the rationale and the install caveats.\n")
-cat("- REdiscoverTE: not included. It bundles a kallisto-based custom transcriptome that overlaps with REclaim's existing kallisto path; including it would require a parallel pseudoalignment branch outside the BAM-based comparison this report performs. Documented in docs/external_tool_benchmark.md.\n")
+cat("- SQuIRE: optional; pinned to Python 3.6 and STAR 2.5.3a; may fail to install on newer machines. When unavailable, the harmoniser asserts on missing overlap and SQuIRE is dropped from this report.\n")
+cat("- REdiscoverTE: not included. It bundles a kallisto-based custom transcriptome that overlaps with REclaim's existing kallisto path; including it would require a parallel pseudoalignment branch outside the BAM-based comparison this report performs.\n")
 ```
 
 ## Session info

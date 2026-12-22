@@ -10,7 +10,7 @@ The bulk pipeline downloads FASTQs from SRA via fasterq-dump. Reads are aligned 
 
 The sc pipeline downloads 10x Chromium FASTQs from SRA with `fasterq-dump --include-technical`. File numbering follows fasterq-dump conventions. File `_1` is the index read and is discarded. The CB+UMI and cDNA reads are selected via `sc_cbumi_index` and `sc_cdna_index` (defaults 2 and 3, matching 10x Chromium v2/v3). STARsolo (CB_UMI_Simple) and kallisto|bustools quantify genic and intergenic repeat annotations.
 
-The de_simulation pipeline is a count-level power benchmark. It loads pre-computed gene and repeat count TSVs from a real run, fits NB parameters, and resamples count matrices over a 2D grid of gene and repeat library size scalers, planting a known fold change at a fixed feature set. It scores no-norm, TMM, and RUVg(k=1..k_max) for power and FPR. See [docs/de_simulations.md](de_simulations.md) for the full description.
+The de_simulation pipeline is a count-level power benchmark. It loads pre-computed gene and repeat count TSVs from a real run, fits NB parameters, and resamples count matrices over a 2D grid of gene and repeat library size scalers, planting a known fold change at a fixed feature set. It scores no-norm, TMM, and RUVg(k=1..k_max) for power and FPR.
 
 ## Reference preparation
 
@@ -124,7 +124,7 @@ The count-level benchmark module exercises all three (plus a `none` path with `n
 
 ### Coordinated-derepression scenario
 
-The default count-level scenario (`workflow/configs/de_simulations_polymenidou_bulk.yaml`) plants a small, mixed-direction set of DE repeats: TMM is in its happy regime and the metric of interest is power across the depth grid. The coordinated-derepression scenario (`workflow/configs/de_simulations_coordinated_derepression.yaml`) plants a large, same-sign set of DE repeats with class-weighted selection biased toward young polyA-competent retrotransposons (LINE, SINE, LTR, Retroposon). It mirrors the TDP-43 overexpression biology and is the controlled test of the TMM-compression claim. Recovered logFC is exported per (method, feature, replicate, grid cell) to `de_simulations_recovered_logfc.tsv.gz` and the report Rmd computes per-method bias slopes (recovered ~ planted) at the canonical depth cell. See `docs/de_simulations.md` for the full parameter set.
+The default count-level scenario (`workflow/configs/de_simulations_polymenidou_bulk.yaml`) plants a small, mixed-direction set of DE repeats: TMM is in its happy regime and the metric of interest is power across the depth grid. The coordinated-derepression scenario (`workflow/configs/de_simulations_coordinated_derepression.yaml`) plants a large, same-sign set of DE repeats with class-weighted selection biased toward young polyA-competent retrotransposons (LINE, SINE, LTR, Retroposon). It mirrors the TDP-43 overexpression biology and is the controlled test of the TMM-compression claim. Recovered logFC is exported per (method, feature, replicate, grid cell) to `de_simulations_recovered_logfc.tsv.gz` and the report Rmd computes per-method bias slopes (recovered ~ planted) at the canonical depth cell.
 
 ## Evaluation
 
@@ -160,7 +160,7 @@ Per tool, the rule chain is:
 2. `harmonize_external` calls `workflow/scripts/harmonize_external_counts.py` to convert the tool's native output to the REclaim feature x cell TSV format. The harmoniser asserts that at least `external_min_overlap_fraction` of the tool's feature IDs map to a known REclaim feature in the locus_map. For scTE on Chromium, the harmoniser also takes a `barcode_to_cell_id.tsv` map produced by the simulator so the h5ad `obs_names` (cell barcodes) are translated into REclaim cell_ids before sample filtering.
 3. `score_external_benchmark` runs the same `evaluate.py` used for REclaim's own quantifiers, with the same locus_map and granularity contracts. Wall time and peak RSS are aggregated across per-sample runs for TEcount and SQuIRE so the cost panel in the report carries one value per tool rather than one per sample.
 
-The render rule reads `summary_global_metrics.tsv` from both `external_benchmark/` and `evaluation/` and produces side-by-side accuracy bars per quantifier, granularity, and class. REdiscoverTE is not included; rationale in `docs/external_tool_benchmark.md`.
+The render rule reads `summary_global_metrics.tsv` from both `external_benchmark/` and `evaluation/` and produces side-by-side accuracy bars per quantifier, granularity, and class. REdiscoverTE is not included.
 
 Sample scope. The benchmark scores every simulation cell (`simulation.n_cells`) by default. The snmk module derives the cell list from the simulation config when `external_samples` is omitted, so the external benchmark and the REclaim evaluation cover the same cells and the per-quantifier accuracy bars use the same sample set.
 
@@ -254,7 +254,7 @@ A per-cluster ranking panel tests the cluster-12 choice empirically. Per-cluster
 
 ### Replogle 2022 K562 essential Perturb-seq (`repogle_2022`)
 
-A second paper-side use case reanalyses the K562 essential Perturb-seq screen from Replogle et al. 2022 (Cell, doi 10.1016/j.cell.2022.05.013) at higher repeat granularity than the published class-level `TE_ratio`. Detailed procedure, data sources, and selection rules are in [repogle_2022.md](repogle_2022.md).
+A second paper-side use case reanalyses the K562 essential Perturb-seq screen from Replogle et al. 2022 (Cell, doi 10.1016/j.cell.2022.05.013) at higher repeat granularity than the published class-level `TE_ratio`.
 
 The Replogle dataset includes a per-perturbation `TE_ratio` (fraction of UMIs in repetitive elements, aggregated across Alu, L1, MIR). Their analysis identifies exosome subunits, CPSF, Integrator, and Pol II machinery as the dominant TE-fraction-increasing perturbation classes. REclaim re-quantifies the same fastqs at locus, gene_id, family_id, and class_id granularity, supporting subfamily- or locus-level fingerprints per perturbation alongside a one-to-one validation against the published `TE_ratio`.
 

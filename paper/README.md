@@ -70,7 +70,7 @@ Per-dataset logs: `../results/paper/tdp43/logs/render_ruv_{dataset}.log`.
 Force a single report to re-render (e.g., after editing its Rmd) without re-running siblings: delete the target HTML and rerun the same `snakemake ...` command, or add `--forcerun render_ruv_sc` / `--forcerun render_ruv_bulk`.
 ## repogle_2022 use case
 
-A second use case sits alongside the TDP-43 analyses: reanalysis of the K562 essential Perturb-seq screen from Replogle et al. 2022. Documented end-to-end in [../docs/repogle_2022.md](../docs/repogle_2022.md). It uses its own Snakefile, config, and selection script so the TDP-43 entry point stays unchanged.
+A second use case sits alongside the TDP-43 analyses: reanalysis of the K562 essential Perturb-seq screen from Replogle et al. 2022. It uses its own Snakefile, config, and selection script so the TDP-43 entry point stays unchanged.
 
 | Item | Value |
 |---|---|

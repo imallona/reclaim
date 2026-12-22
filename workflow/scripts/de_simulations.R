@@ -27,8 +27,6 @@
 ## per-iteration summary (de_simulations_summary.tsv), and per-feature
 ## recovered-vs-planted logFC for bias-slope estimation
 ## (de_simulations_recovered_logfc.tsv, gzipped).
-##
-## See docs/de_simulations.md for the plain-English description.
 
 suppressPackageStartupMessages({
   library(edgeR)

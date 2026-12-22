@@ -20,9 +20,9 @@ A single `Snakefile` drives five pipeline modes selected by `pipeline_type` in t
 - `bulk` - download FASTQs from SRA (paired or single, set via `real_data.library_layout`), align with STAR/kallisto/salmon, quantify repeats, render a differential expression report
 - `sc` - download 10x Chromium FASTQs from SRA, run STARsolo and kallisto|bustools, render a single-cell report
 - `noise_report` - render a noise sweep HTML report across multiple simulation runs
-- `de_simulation` - count-level power benchmark for repeat differential expression under varying gene and repeat library sizes (see [docs/de_simulations.md](docs/de_simulations.md))
+- `de_simulation` - count-level power benchmark for repeat differential expression under varying gene and repeat library sizes
 
-For method details see [docs/methods.md](docs/methods.md). Dataset-specific paper reanalyses live under [paper/](paper/) with their own Snakefile. Workflow diagrams (mermaid, renders on GitHub) are in [docs/diagrams.md](docs/diagrams.md).
+For method details see [docs/methods.md](docs/methods.md). Dataset-specific paper reanalyses live under [paper/](paper/) with their own Snakefile.
 
 ## Requirements
 
@@ -199,7 +199,7 @@ snakemake --use-conda --cores 4 --configfile configs/tdp43.yaml
 
 ### Replogle 2022 K562 essential Perturb-seq (`repogle_2022`)
 
-A second paper-side use case reanalyses the Replogle et al. 2022 K562 essential Perturb-seq screen at higher repeat granularity than the published class-level `TE_ratio`. See [docs/repogle_2022.md](docs/repogle_2022.md) for the full procedure, data sources (figshare DOIs 20022944 and 20029387), cell selection rules, and rationale.
+A second paper-side use case reanalyses the Replogle et al. 2022 K562 essential Perturb-seq screen at higher repeat granularity than the published class-level `TE_ratio`. Data sources are figshare DOIs 20022944 and 20029387.
 
 Phase 1 retrieves figshare metadata and selects cells:
 
@@ -217,7 +217,7 @@ Phase 3 (planned): per-perturbation pseudobulk DE under `~ W + group` with RUVg,
 
 ## External tool benchmark
 
-A separate config flag `external_benchmark: true` activates a comparison of REclaim against published repeat-quantification tools on the same simulation BAMs and ground truth, scored by the same `evaluate.py`. SmartSeq2 runs TEtranscripts and SQuIRE (both bulk-style, per-cell BAM treated as a sample). Chromium runs scTE (single-cell). See [docs/external_tool_benchmark.md](docs/external_tool_benchmark.md) for tool choices, version pins, and harmonisation contract.
+A separate config flag `external_benchmark: true` activates a comparison of REclaim against published repeat-quantification tools on the same simulation BAMs and ground truth, scored by the same `evaluate.py`. SmartSeq2 runs TEtranscripts and SQuIRE (both bulk-style, per-cell BAM treated as a sample). Chromium runs scTE (single-cell).
 
 ```
 make external_benchmark_smartseq2 CORES=N    # TEtranscripts and SQuIRE on the SmartSeq2 simulation
