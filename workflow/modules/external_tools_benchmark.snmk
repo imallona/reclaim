@@ -374,7 +374,7 @@ _squire_raw_dir = op.join(_squire_root, 'raw')
 
 
 rule run_squire_fetch:
-    """Download UCSC genome and RepeatMasker for the configured build.
+    """Download UCSC genome, RepeatMasker and refGene for the configured build.
     Genome-wide download is required by SQuIRE; the simulation may
     target a single chromosome but Count just intersects against the
     bundled annotation and emits zero counts elsewhere."""
@@ -396,7 +396,7 @@ rule run_squire_fetch:
         mkdir -p {params.outdir}
         squire Fetch \
             -b {params.build} \
-            -f -c -r -k \
+            -f -c -r -g -k \
             -p {threads} \
             -o {params.outdir} \
             2> {log}

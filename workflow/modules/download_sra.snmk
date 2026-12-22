@@ -29,6 +29,8 @@ _library_layout = config.get('real_data', {}).get('library_layout', 'paired')
 _is_paired = _library_layout == 'paired'
 _sc_cbumi_idx = config.get('real_data', {}).get('sc_cbumi_index', 2)
 _sc_cdna_idx = config.get('real_data', {}).get('sc_cdna_index', 3)
+# 0 downloads every spot; a positive value keeps the first max_spots of a run
+_max_spots = int(config.get('real_data', {}).get('max_spots', 0))
 
 
 rule download_sra_bulk:
@@ -51,17 +53,25 @@ rule download_sra_bulk:
         srr = lambda wc: config['dataset']['samples'][wc.sample_id]['srrs'][0],
         outdir = op.join(config['base'], 'data', 'raw', '{sample_id}'),
         is_paired = _is_paired,
+        max_spots = _max_spots,
     log:
         op.join(config['base'], 'logs', 'download_{sample_id}_fasterqdump.log'),
     threads: 4
     shell:
         """
         mkdir -p {params.outdir}
-        fasterq-dump {params.srr} \
-            --split-files \
-            --threads {threads} \
-            --outdir {params.outdir} \
-            &> {log}
+        if [ "{params.max_spots}" -gt 0 ]; then
+            fastq-dump {params.srr} -X {params.max_spots} \
+                --split-files \
+                --outdir {params.outdir} \
+                &> {log}
+        else
+            fasterq-dump {params.srr} \
+                --split-files \
+                --threads {threads} \
+                --outdir {params.outdir} \
+                &> {log}
+        fi
         pigz -p {threads} {params.outdir}/{params.srr}_1.fastq
         mv -f {params.outdir}/{params.srr}_1.fastq.gz {output.R1}
         if [ "{params.is_paired}" = "True" ]; then
@@ -92,6 +102,7 @@ rule download_sra_sc:
         outdir = op.join(config['base'], 'data', 'raw', '{sample_id}'),
         cb_idx = _sc_cbumi_idx,
         cdna_idx = _sc_cdna_idx,
+        max_spots = _max_spots,
     log:
         op.join(config['base'], 'logs', 'download_{sample_id}_{srr}.log'),
     threads: 4
@@ -100,12 +111,19 @@ rule download_sra_sc:
         mkdir -p {params.outdir}
         rm -f {params.outdir}/{wildcards.srr}_*.fastq \
               {params.outdir}/{wildcards.srr}_*.fastq.gz
-        fasterq-dump {wildcards.srr} \
-            --split-files \
-            --include-technical \
-            --threads {threads} \
-            --outdir {params.outdir} \
-            &> {log}
+        if [ "{params.max_spots}" -gt 0 ]; then
+            fastq-dump {wildcards.srr} -X {params.max_spots} \
+                --split-files \
+                --outdir {params.outdir} \
+                &> {log}
+        else
+            fasterq-dump {wildcards.srr} \
+                --split-files \
+                --include-technical \
+                --threads {threads} \
+                --outdir {params.outdir} \
+                &> {log}
+        fi
         for idx in $(seq 1 10); do
             f={params.outdir}/{wildcards.srr}_${{idx}}.fastq
             [ -f "$f" ] && pigz -p {threads} "$f"
