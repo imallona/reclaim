@@ -181,9 +181,16 @@ load_repeat_class_map <- function(class_map_path, feature_id,
   }
   stopifnot(file.exists(class_map_path),
             granularity_column %in% c("gene_id", "family_id", "transcript_id"))
-  m <- read.table(class_map_path, header = TRUE, sep = "\t",
-                  stringsAsFactors = FALSE, check.names = FALSE)
-  stopifnot("class_id" %in% colnames(m))
+  m <- read.table(class_map_path, header = FALSE, sep = "\t",
+                  stringsAsFactors = FALSE, quote = "", comment.char = "")
+  if ("class_id" %in% unlist(m[1, ])) {
+    colnames(m) <- unlist(m[1, ])
+    m <- m[-1, , drop = FALSE]
+  } else {
+    ## the pipeline's locus map has no header
+    stopifnot(ncol(m) == 4)
+    colnames(m) <- c("transcript_id", "gene_id", "family_id", "class_id")
+  }
   if ("feature_id" %in% colnames(m)) {
     key_col <- "feature_id"
   } else {

@@ -2,10 +2,8 @@
 """Combine SQuIRE Count per-sample outputs into a single TSV consumed by
 harmonize_external_counts.py --tool squire.
 
-SQuIRE Count writes per-sample squire_count_<sample>.txt files with
-columns:
-  TE_ID, TE_chr, TE_start, TE_stop, TE_name, milliDiv, strand,
-  uniq_counts, tot_counts, tot_reads, score, fpkm
+SQuIRE Count writes <sample>_TEcounts.txt, which run_squire_count renames
+to squire_count_<sample>.txt. Columns used: TE_ID, TE_name, uniq_counts.
 
 Our combined output retains the locus identity and assigns subfamily,
 family, and class via the TE_name field, then adds one count column per
