@@ -115,6 +115,10 @@ properties:
       library_layout:
         type: string
         enum: [single, paired]
+      max_spots:
+        type: integer
+        minimum: 0
+        description: keep the first max_spots spots of each SRA run; 0 keeps all
       chemistry:
         type: string
         enum: [10xv2, 10xv3]
