@@ -482,6 +482,7 @@ rule run_squire_count:
             -p {threads} \
             -s 0 \
             2> {log}
+        mv {params.out_folder}/{wildcards.sample}_TEcounts.txt {output.per_sample}
         """
 
 

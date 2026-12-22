@@ -251,6 +251,19 @@ report("load_repeat_class_map roundtrips and NA-fills missing",
        && is.na(mm[4]))
 unlink(tmp_map)
 
+## load_repeat_class_map: headerless 4-column locus map
+tmp_locus_map <- tempfile(fileext = ".tsv")
+write.table(data.frame(c("t1", "t2", "t3"), c("g1", "g2", "g3"),
+                       c("L1", "Alu", "L1"), c("LINE", "SINE", "LINE")),
+            tmp_locus_map, sep = "\t", quote = FALSE, row.names = FALSE,
+            col.names = FALSE)
+locus_classes <- env$load_repeat_class_map(tmp_locus_map, c("Alu", "L1", "x"),
+                                           granularity_column = "family_id")
+report("load_repeat_class_map reads a headerless locus map",
+       locus_classes[1] == "SINE" && locus_classes[2] == "LINE"
+       && is.na(locus_classes[3]))
+unlink(tmp_locus_map)
+
 ## summarize_grid aggregates iterations correctly across all methods
 sc_df <- co_out$scores
 sc_df$gene_lib_scale <- 1
