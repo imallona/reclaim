@@ -23,8 +23,8 @@ rule render_noise_sweep_report:
         html = _output_file
     params:
         eval_dirs   = _eval_dirs,
-        output_file = _output_file,
-        csv_outdir  = op.dirname(_output_file),
+        output_file = op.abspath(_output_file),
+        csv_outdir  = op.abspath(op.dirname(_output_file)),
         rmd         = _rmd
     conda:
         op.join(workflow.basedir, 'envs', 'rmarkdown.yaml')
