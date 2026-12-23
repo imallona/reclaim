@@ -190,3 +190,19 @@ def test_main_snakefile_dryrun_sc_real_with_tagcount():
     assert r.returncode == 0, (
         f'Dry-run failed for sc real-data + tagcount:\n{r.stderr}'
     )
+
+
+EXTRA_MODULE = os.path.join(REPO_ROOT, 'test', 'workflow', 'modules',
+                            'extra_module.snmk')
+
+
+@pytest.mark.workflow
+@SKIP_IF_NO_SNAKEMAKE
+def test_main_snakefile_dryrun_extra_module():
+    cmd = ['snakemake', '-s', os.path.join(WORKFLOW_DIR, 'Snakefile'),
+           '--configfile', SMARTSEQ2_CFG,
+           '--config', f'extra_modules=["{EXTRA_MODULE}"]',
+           '--dry-run', '--cores', '1']
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=WORKFLOW_DIR)
+    assert r.returncode == 0, r.stderr
+    assert 'extra_module_target' in r.stdout

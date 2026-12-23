@@ -22,8 +22,8 @@ rule render_noise_sweep_report:
         html = _output,
     params:
         eval_dirs = config['report']['eval_dirs'],
-        output_file = _output,
-        csv_outdir = op.dirname(_output),
+        output_file = op.abspath(_output),
+        csv_outdir = op.abspath(op.dirname(_output)),
         rmd = _rmd,
     log:
         op.join(op.dirname(_output), 'noise_sweep_report.log'),
