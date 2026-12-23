@@ -59,6 +59,15 @@ def test_main_snakefile_dryrun_smartseq2():
 
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
+def test_genome_index_is_a_rule():
+    cmd = ['snakemake', '-s', os.path.join(WORKFLOW_DIR, 'Snakefile'),
+           '--configfile', SMARTSEQ2_CFG, '--list-rules']
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=WORKFLOW_DIR)
+    assert 'index_genome' in r.stdout.split()
+
+
+@pytest.mark.workflow
+@SKIP_IF_NO_SNAKEMAKE
 def test_main_snakefile_dryrun_chromium():
     if not os.path.exists(CHROMIUM_CFG):
         pytest.skip('simulation_chromium.yaml not found')
