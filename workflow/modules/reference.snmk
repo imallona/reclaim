@@ -91,6 +91,14 @@ rule decompress_genome:
         """
 
 
+rule index_genome:
+    """An index left by an earlier chromosome set is older than the genome and is rebuilt."""
+    conda: op.join(workflow.basedir, 'envs', 'star.yaml')
+    input: rules.decompress_genome.output
+    output: op.join(config['indices_base'], 'tmp', 'genome.fa.fai')
+    shell: "samtools faidx {input}"
+
+
 rule decompress_repeats_gtf:
     conda: op.join(workflow.basedir, 'envs', 'star.yaml')
     input: config['reference']['repeats_gtf']
@@ -207,6 +215,7 @@ rule extract_feature_set_fasta:
     conda: op.join(workflow.basedir, 'envs', 'star.yaml')
     input:
         genome = rules.decompress_genome.output,
+        genome_index = rules.index_genome.output,
         gtf = gtf_for_repeat_feature_set
     output:
         fasta = op.join(config['indices_base'], 'indices', genome_tag, '{feature_set}.fa'),
@@ -245,6 +254,7 @@ rule extract_gene_transcripts:
     conda: op.join(workflow.basedir, 'envs', 'star.yaml')
     input:
         genome = rules.decompress_genome.output,
+        genome_index = rules.index_genome.output,
         genes_gtf = rules.decompress_genes_gtf.output
     output:
         transcripts_fasta = op.join(config['indices_base'], 'indices', genome_tag, 'genes.fa')
