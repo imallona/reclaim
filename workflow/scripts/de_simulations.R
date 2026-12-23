@@ -138,6 +138,7 @@ select_de_features <- function(feature_id, n_de, fc, signed_fraction = 1.0,
   } else {
     weights <- rep(1, n_feat)
   }
+  n_de <- min(n_de, sum(weights > 0))
 
   set.seed(seed)
   if (n_de == 0L) {
