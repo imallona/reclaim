@@ -11,5 +11,5 @@ dependencies:
   - conda-forge::numpy
   - conda-forge::matplotlib-base
   - conda-forge::seaborn
-  # anndata: harmonize_external reads scTE's h5ad output
+  # anndata: reads h5ad count tables
   - conda-forge::anndata

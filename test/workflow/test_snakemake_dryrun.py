@@ -83,36 +83,19 @@ TEST_BULK_SINGLE_END_CFG = os.path.join(REPO_ROOT, 'test', 'workflow', 'configs'
 TEST_BULK_PAIRED_END_CFG = os.path.join(REPO_ROOT, 'test', 'workflow', 'configs',
                                         'test_bulk_paired_end.yaml')
 
-BULK_GSE230647_CFG = os.path.join(WORKFLOW_DIR, 'configs', 'gse230647_bulk.yaml')
-BULK_GSE126543_CFG = os.path.join(WORKFLOW_DIR, 'configs', 'gse126543_bulk.yaml')
-SC_GSE230647_CFG = os.path.join(WORKFLOW_DIR, 'configs', 'gse230647_sc.yaml')
+TEST_SC_CFG = os.path.join(REPO_ROOT, 'test', 'workflow', 'configs',
+                           'test_sc.yaml')
 
 
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
-def test_main_snakefile_dryrun_bulk_gse230647():
-    r = run_dryrun(os.path.join(WORKFLOW_DIR, 'Snakefile'), BULK_GSE230647_CFG)
+def test_main_snakefile_dryrun_sc():
+    r = run_dryrun(os.path.join(WORKFLOW_DIR, 'Snakefile'), TEST_SC_CFG)
     assert r.returncode == 0, (
-        f'Dry-run failed for gse230647_bulk.yaml:\n{r.stderr}'
+        f'Dry-run failed for test_sc.yaml:\n{r.stderr}'
     )
 
 
-@pytest.mark.workflow
-@SKIP_IF_NO_SNAKEMAKE
-def test_main_snakefile_dryrun_bulk_gse126543():
-    r = run_dryrun(os.path.join(WORKFLOW_DIR, 'Snakefile'), BULK_GSE126543_CFG)
-    assert r.returncode == 0, (
-        f'Dry-run failed for gse126543_bulk.yaml:\n{r.stderr}'
-    )
-
-
-@pytest.mark.workflow
-@SKIP_IF_NO_SNAKEMAKE
-def test_main_snakefile_dryrun_sc_gse230647():
-    r = run_dryrun(os.path.join(WORKFLOW_DIR, 'Snakefile'), SC_GSE230647_CFG)
-    assert r.returncode == 0, (
-        f'Dry-run failed for gse230647_sc.yaml:\n{r.stderr}'
-    )
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
 def test_main_snakefile_dryrun_bulk_single_end():
@@ -202,7 +185,7 @@ def test_main_snakefile_dryrun_sc_real_with_tagcount():
     builds with the new bam_index include and the (genes, gene_id)
     carve-out."""
     r = run_dryrun_with_config(
-        os.path.join(WORKFLOW_DIR, 'Snakefile'), SC_GSE230647_CFG,
+        os.path.join(WORKFLOW_DIR, 'Snakefile'), TEST_SC_CFG,
         'sc_count_mode=tagcount')
     assert r.returncode == 0, (
         f'Dry-run failed for sc real-data + tagcount:\n{r.stderr}'

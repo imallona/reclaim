@@ -46,9 +46,7 @@ cd /path/to/repeats/workflow
 
 snakemake --configfile configs/simulation_smartseq2.yaml --dry-run --quiet
 snakemake --configfile configs/simulation_chromium.yaml  --dry-run --quiet
-snakemake --configfile configs/gse230647_bulk.yaml       --dry-run --quiet
-snakemake --configfile configs/gse126543_bulk.yaml       --dry-run --quiet
-snakemake --configfile configs/gse230647_sc.yaml         --dry-run --quiet
+snakemake --configfile ../test/workflow/configs/test_sc.yaml --dry-run --quiet
 
 snakemake --configfile ../test/workflow/configs/test_bulk_single_end.yaml --dry-run --quiet
 snakemake --configfile ../test/workflow/configs/test_bulk_paired_end.yaml --dry-run --quiet
@@ -150,7 +148,7 @@ test_metamorphic.py tests properties that must hold across input transformations
 
 ## Workflow tests (test/workflow/)
 
-test_snakemake_dryrun.py verifies that snakemake --dry-run succeeds for all production configs: both simulation configs (smartseq2 and chromium), both bulk reanalysis configs (gse230647 and gse126543), the sc reanalysis config (gse230647_sc), the minimal bulk test configs (test_bulk_single_end and test_bulk_paired_end), and the test negative control config. Tests are skipped if snakemake is not in the PATH and are marked with the workflow marker.
+test_snakemake_dryrun.py verifies that snakemake --dry-run succeeds for both simulation configs (smartseq2 and chromium), the bulk test configs (test_bulk_single_end and test_bulk_paired_end), the single-cell test config (test_sc), and the test negative control config. Tests are skipped if snakemake is not in the PATH and are marked with the workflow marker.
 
 Snakefile_test is a separate Snakemake workflow that includes all production snmk modules and adds the negative control rules:
 

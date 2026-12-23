@@ -17,7 +17,6 @@ Works with any GTF that has transcript_id in the attribute field (column 9,
 RepeatMasker-derived GTFs (transcript_id / gene_id / family_id / class_id).
 """
 import argparse
-import sys
 
 
 def parse_attrs(attr_str):
