@@ -129,6 +129,14 @@ picked_classes <- class_id[plant_w$idx]
 report("select_de_features class_weights respect zero-weighted class",
        !any(picked_classes == "DNA"))
 
+## select_de_features: n_de above the weighted features is capped
+plant_cap <- env$select_de_features(fids, n_de = 45, fc = 3,
+                                    class_id = class_id, class_weights = weights,
+                                    seed = 3L)
+report("select_de_features caps n_de at the weighted features",
+       length(plant_cap$idx) == sum(class_id != "DNA")
+       && !any(class_id[plant_cap$idx] == "DNA"))
+
 ## select_de_features: zero n_de returns empty plant set
 plant_zero <- env$select_de_features(fids, n_de = 0, fc = 3, seed = 1L)
 report("select_de_features n_de=0 returns no plant",

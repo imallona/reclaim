@@ -10,7 +10,6 @@ snakemake is not in the PATH.
 """
 import os
 import subprocess
-import sys
 
 import pytest
 
