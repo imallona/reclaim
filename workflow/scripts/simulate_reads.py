@@ -353,7 +353,7 @@ def main():
     chrom_locus_coords = build_chrom_locus_coords(cell_plan)
 
     if args.mode == 'smartseq2':
-        print(f'Simulating SmartSeq2 reads (streaming FASTA by chrom)', file=sys.stderr)
+        print('Simulating SmartSeq2 reads (streaming FASTA by chrom)', file=sys.stderr)
         cell_fastq_paths, ground_truth = simulate_smartseq2(
             args.fasta, cell_plan, args.read_length, args.outdir, rng, mutation_rate=args.mutation_rate)
         write_ground_truth(ground_truth, ground_truth_path, cell_column='cell_id')
@@ -362,7 +362,7 @@ def main():
         print(f'Manifest written to {manifest_path}', file=sys.stderr)
 
     else:
-        print(f'Simulating Chromium reads (streaming FASTA by chrom)', file=sys.stderr)
+        print('Simulating Chromium reads (streaming FASTA by chrom)', file=sys.stderr)
         (r1, r2), ground_truth = simulate_chromium(
             args.fasta, cell_plan, args.read_length,
             args.cb_length, args.umi_length, args.outdir, rng, mutation_rate=args.mutation_rate)

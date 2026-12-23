@@ -11,8 +11,7 @@ Select the pipeline type via --configfile:
 
 Example:
   snakemake --use-conda --cores N --configfile configs/simulation_smartseq2.yaml
-  snakemake --use-conda --cores N --configfile configs/gse230647_sc.yaml
-  snakemake --use-conda --cores N --configfile configs/gse230647_bulk.yaml
+  snakemake --use-conda --cores N --configfile ../test/workflow/configs/test_sc.yaml
 """
 
 import os
@@ -25,6 +24,9 @@ configfile: "config.yaml"
 validate(config, op.join(workflow.basedir, 'schemas', 'config.schema.yaml'))
 
 _pipeline_type = config.get('pipeline_type')
+
+# a module listed in extra_modules appends a function returning its targets
+extra_module_outputs = []
 if _pipeline_type not in ('simulation', 'bulk', 'sc', 'noise_report', 'de_simulation'):
     raise ValueError(
         f"pipeline_type must be simulation|bulk|sc|noise_report|de_simulation, got {_pipeline_type!r}"
@@ -120,8 +122,8 @@ if _pipeline_type == 'simulation':
         include: "modules/starsolo_tagcount.snmk"
     if _has_smartseq2_tagcount:
         include: "modules/smartseq2_tagcount.snmk"
-    if config.get('external_benchmark', False):
-        include: "modules/external_tools_benchmark.snmk"
+    for _extra_module in config.get('extra_modules', []):
+        include: op.abspath(_extra_module)
 
     for _d in ['tmp', 'logs', 'benchmarks', 'counts', 'evaluation']:
         os.makedirs(op.join(config['base'], _d), exist_ok=True)
@@ -498,8 +500,8 @@ def _all_inputs():
         inputs += simulation_outputs()
         inputs += simulation_count_outputs()
         inputs += simulation_evaluation_outputs()
-        if config.get('external_benchmark', False):
-            inputs += external_benchmark_outputs()
+        for extra_outputs in extra_module_outputs:
+            inputs += extra_outputs()
 
     elif _pipeline_type == 'bulk':
         inputs += [_raw_r1(sid) for sid in _bulk_sample_ids]

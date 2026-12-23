@@ -9,7 +9,6 @@ captured by featureCounts --byReadGroup, so we just stack row-wise.
 """
 import argparse
 import re
-import sys
 from collections import defaultdict
 
 

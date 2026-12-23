@@ -1,8 +1,7 @@
 # Shared biology helpers for repeat DGE/detection reports.
 #
-# Sourced by gse126543_bulk_report.Rmd, gse230647_bulk_report.Rmd, and
-# gse230647_sc_report.Rmd to expose a common set of label/join helpers used
-# to facet plots and stratify tables by:
+# Label and join helpers for dataset reports, used to facet plots and
+# stratify tables by:
 #
 #   1. PolyA competence of the repeat class (polya_label).
 #   2. Family age bracket from RepeatMasker subfamily name or milliDiv

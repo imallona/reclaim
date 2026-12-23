@@ -62,7 +62,6 @@ def build_fasta_index(path):
             line = fh.readline()
             if not line:
                 break
-            line_start = offset
             offset += len(line)
             if line.startswith(b'>'):
                 if current is not None:

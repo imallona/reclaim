@@ -58,7 +58,7 @@ rollup_matrix <- function(m, locus_map, granularity) {
 ## $meta) to a target granularity. $counts is rolled while preserving its
 ## sparsity class; $meta is unchanged. NULL entries pass through unmodified.
 ## Names of `pb_list` are expected to follow the "<mode>_<feature_set>"
-## convention used by the repogle and gse230647 reports so the right locus
+## convention so the right locus
 ## map can be picked from `locus_maps[[feature_set]]`.
 rollup_pseudobulks <- function(pb_list, locus_maps, granularity) {
   out <- vector("list", length(pb_list))
