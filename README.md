@@ -9,12 +9,12 @@ REclaim (REpetitive Elements + claim) is a Snakemake pipeline for systematic ana
 A single `Snakefile` drives five pipeline modes selected by `pipeline_type` in the config:
 
 - `simulation` - simulate reads from repeat loci (SmartSeq2 or 10x Chromium), align, and evaluate against ground truth
-- `bulk` - download FASTQs from SRA (paired or single, set via `real_data.library_layout`), align with STAR/kallisto/salmon, quantify repeats, render a differential expression report
-- `sc` - download 10x Chromium FASTQs from SRA, run STARsolo and kallisto|bustools, render a single-cell report
+- `bulk` - download FASTQs from SRA (paired or single, set via `real_data.library_layout`), align with STAR/kallisto/salmon, quantify repeats
+- `sc` - download 10x Chromium FASTQs from SRA, run STARsolo and kallisto|bustools
 - `noise_report` - render a noise sweep HTML report across multiple simulation runs
 - `de_simulation` - count-level power benchmark for repeat differential expression under varying gene and repeat library sizes
 
-For method details see [docs/methods.md](docs/methods.md).
+For method details see [docs/methods.md](docs/methods.md). The configs, reports and figures of the accompanying analysis are in [imallona/reclaim_analysis](https://github.com/imallona/reclaim_analysis) (private).
 
 ## Requirements
 
