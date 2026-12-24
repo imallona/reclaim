@@ -2,15 +2,7 @@
 
 **Repetitive element quantification in bulk and single-cell RNA-seq.**
 
-REclaim (REpetitive Elements + claim) is a Snakemake pipeline for systematic analysis of repeat RNA expression. The name foregrounds what the tool does: bring repetitive elements back into analyses that routinely discard them.
-
-## Status
-
-Active development (2024-2026). Previous exploratory version: [v0.1](https://github.com/imallona/repeats/releases/tag/v0.1).
-
-## Acknowledgements
-
-We are extremely grateful to SNF for their funding in ca. 2020.
+REclaim (REpetitive Elements + claim) is a Snakemake pipeline for systematic analysis of repeat RNA expression.
 
 ## Overview
 
@@ -30,20 +22,6 @@ For method details see [docs/methods.md](docs/methods.md).
 - conda / mamba (for --use-conda)
 
 All other dependencies are installed automatically via per-rule conda environments.
-
-Exact package pins (platform-locked explicit exports) are in `workflow/envs/explicit/`:
-
-| File | Environment | Key packages |
-|---|---|---|
-| `repeats_star.txt` | repeats_star | STAR, samtools, bedtools, pigz, gffread |
-| `repeats_kallisto.txt` | repeats_kallisto | kallisto, bustools |
-| `repeats_alevin.txt` | repeats_alevin | salmon |
-| `repeats_bowtie2.txt` | repeats_bowtie2 | bowtie2, samtools, subread (featureCounts) |
-| `repeats_umi_tools.txt` | repeats_umi_tools | umi_tools, samtools >= 1.12, pysam |
-| `repeats_evaluation.txt` | repeats_evaluation | python, scipy, pysam |
-| `rmarkdown.txt` | rmarkdown | R, rmarkdown, ggplot2, patchwork |
-
-`workflow/envs/edger.yaml` has no explicit pins.
 
 ## Running
 
@@ -121,7 +99,6 @@ Key config parameters (shared across pipeline types):
 Simulation-specific:
 
 - `simulation.mutation_rate`: per-base substitution rate applied to simulated reads.
-- `aligner_params.{aligner}.multimapper_modes`: `unique` or `multi` (EM).
 
 Bulk-specific (`real_data`):
 
@@ -136,14 +113,6 @@ SC-specific (`real_data`):
 ## Extra modules
 
 A simulation config can list Snakemake files under `extra_modules`. Each file is included after the simulation modules, can use their outputs, and appends a function returning its targets to `extra_module_outputs`.
-
-## Implementation notes
-
-Chromium normalization (kallisto, alevin) uses sparse accumulators to avoid allocating a dense cells x features matrix. Only non-zero (cell_index, count) pairs are stored per feature group, keeping memory proportional to expressed pairs rather than O(features x cells).
-
-Bowtie2 Chromium counting streams the CB-tagged BAM once and accumulates per-(barcode, locus) counts directly, without splitting into per-cell BAM files.
-
-See [docs/methods.md](docs/methods.md) for full details.
 
 ## Testing
 
