@@ -183,7 +183,7 @@ load_repeat_class_map <- function(class_map_path, feature_id,
   stopifnot(file.exists(class_map_path),
             granularity_column %in% c("gene_id", "family_id", "transcript_id"))
   m <- read.table(class_map_path, header = FALSE, sep = "\t",
-                  stringsAsFactors = FALSE, quote = "", comment.char = "")
+                  stringsAsFactors = FALSE, quote = "\"", comment.char = "")
   if ("class_id" %in% unlist(m[1, ])) {
     colnames(m) <- unlist(m[1, ])
     m <- m[-1, , drop = FALSE]

@@ -399,7 +399,7 @@ def bulk_count_outputs():
             outputs += expand(
                 op.join(counts_dir, f'{aligner}_{{feature_set}}_{{granularity}}_unique.tsv'),
                 feature_set=_repeat_fsets, granularity=_non_locus_grans)
-        if _has_locus:
+        if _has_locus and aligner != 'star':
             outputs += expand(
                 op.join(counts_dir, f'{aligner}_{{feature_set}}_locus_unique.tsv'),
                 feature_set=_repeat_fsets)
