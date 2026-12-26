@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reclaim"
+description = "Repeat expression from bulk and single-cell RNA-seq"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.9"
+dependencies = ["pyyaml"]
+dynamic = ["version"]
+
+[project.scripts]
+reclaim = "reclaim.cli:main"
+
+[tool.setuptools]
+packages = ["reclaim", "reclaim.workflow"]
+
+[tool.setuptools.package-dir]
+"reclaim.workflow" = "workflow"
+
+[tool.setuptools.package-data]
+"reclaim.workflow" = ["Snakefile*", "configs/*", "envs/*", "modules/*", "schemas/*", "scripts/*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "reclaim.__version__"}

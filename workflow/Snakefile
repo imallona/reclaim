@@ -120,14 +120,17 @@ if _pipeline_type == 'bulk':
     _has_locus = 'locus' in granularities
     _library_layout = config.get('real_data', {}).get('library_layout', 'paired')
 
-    _bulk_samples = config['dataset']['samples']
-    _bulk_sample_ids = sorted(_bulk_samples.keys())
+    _dataset_samples = config['dataset']['samples']
+    _bulk_sample_ids = sorted(_dataset_samples.keys())
 
+    # a sample with fastq_1 (and fastq_2) uses those files; otherwise its SRR is downloaded
     def _raw_r1(sample_id):
-        return op.join(config['base'], 'data', 'raw', sample_id, f'{sample_id}_1.fastq.gz')
+        return _dataset_samples[sample_id].get('fastq_1') or op.join(
+            config['base'], 'data', 'raw', sample_id, f'{sample_id}_1.fastq.gz')
 
     def _raw_r2(sample_id):
-        return op.join(config['base'], 'data', 'raw', sample_id, f'{sample_id}_2.fastq.gz')
+        return _dataset_samples[sample_id].get('fastq_2') or op.join(
+            config['base'], 'data', 'raw', sample_id, f'{sample_id}_2.fastq.gz')
 
     config.setdefault('real_data', {})
     if _library_layout == 'paired':
@@ -184,11 +187,14 @@ if _pipeline_type == 'sc':
     def srr_cdna(sample_id, srr):
         return op.join(config['base'], 'data', 'raw', sample_id, f'{srr}_{_sc_cdna_idx}.fastq.gz')
 
+    # a sample with cb_fastqs and cdna_fastqs uses those files; otherwise its SRRs are downloaded
     def sample_cb_files(sample_id):
-        return [srr_cb(sample_id, srr) for srr in srrs_for(sample_id)]
+        return _sc_samples[sample_id].get('cb_fastqs') or [
+            srr_cb(sample_id, srr) for srr in srrs_for(sample_id)]
 
     def sample_cdna_files(sample_id):
-        return [srr_cdna(sample_id, srr) for srr in srrs_for(sample_id)]
+        return _sc_samples[sample_id].get('cdna_fastqs') or [
+            srr_cdna(sample_id, srr) for srr in srrs_for(sample_id)]
 
     _metadata_url = config.get('dataset', {}).get('metadata_url', '')
     _metadata_gz = op.join(config['base'], 'metadata', 'cell_metadata.txt.gz')
@@ -476,9 +482,7 @@ def _all_inputs():
 
     elif _pipeline_type == 'sc':
         for sid in _sc_sample_ids:
-            for srr in srrs_for(sid):
-                inputs.append(srr_cb(sid, srr))
-                inputs.append(srr_cdna(sid, srr))
+            inputs += sample_cb_files(sid) + sample_cdna_files(sid)
         inputs += starsolo_bams()
         inputs += starsolo_tagcount_outputs()
         inputs += kallisto_counts()

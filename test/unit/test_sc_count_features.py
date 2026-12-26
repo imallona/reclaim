@@ -108,7 +108,7 @@ def gene_gtf(tmp_path):
 
 @pytest.fixture
 def overlap_gtf(tmp_path):
-    """Two genes whose exon ranges overlap on chr1 — a read landing on the
+    """Two genes whose exon ranges overlap on chr1, a read landing on the
     overlap should be ambiguous."""
     p = tmp_path / 'overlap.gtf'
     _write_gtf(str(p), [
@@ -215,7 +215,7 @@ def test_exonic_read_counts(tmp_path, repeat_gtf, whitelist_path):
 def test_intronic_read_counts_with_gene_level(tmp_path, gene_gtf, whitelist_path):
     bam = str(tmp_path / 'r.bam')
     _write_bam(bam, [('chr1', 3000)], [
-        # Read sits in the intron 201-800 — outside any exon, inside the gene.
+        # Read sits in the intron 201-800, outside any exon, inside the gene.
         {'chrom': 'chr1', 'pos': 400, 'seq': 'A' * 30, 'cb': 'AAAA', 'ub': 'U1'},
     ])
     _, _, counts, _, _ = _run(bam, gene_gtf, whitelist_path)
@@ -226,7 +226,7 @@ def test_intronic_read_skipped_with_exon_only_gtf(
         tmp_path, repeat_gtf, whitelist_path):
     bam = str(tmp_path / 'r.bam')
     _write_bam(bam, [('chr1', 1000), ('chr2', 1000)], [
-        # Between the two repeats — not inside any exon.
+        # Between the two repeats, not inside any exon.
         {'chrom': 'chr1', 'pos': 250, 'seq': 'A' * 20, 'cb': 'AAAA', 'ub': 'U1'},
     ])
     _, _, counts, _, _ = _run(bam, repeat_gtf, whitelist_path)
@@ -305,9 +305,9 @@ def test_umi_independent_across_genes(tmp_path, repeat_gtf, whitelist_path):
     bam = str(tmp_path / 'r.bam')
     _write_bam(bam, [('chr1', 1000), ('chr2', 1000)], [
         {'chrom': 'chr1', 'pos': 110, 'seq': 'A' * 20,
-         'cb': 'AAAA', 'ub': 'SHARED'},   # → L1HS
+         'cb': 'AAAA', 'ub': 'SHARED'},   # L1HS
         {'chrom': 'chr1', 'pos': 320, 'seq': 'A' * 20,
-         'cb': 'AAAA', 'ub': 'SHARED'},   # → AluY (different gene)
+         'cb': 'AAAA', 'ub': 'SHARED'},   # AluY (different gene)
     ])
     _, _, counts, _, _ = _run(bam, repeat_gtf, whitelist_path)
     assert counts == {(0, 'L1HS_dup1'): 1,

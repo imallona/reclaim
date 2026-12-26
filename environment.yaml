@@ -1,0 +1,11 @@
+## conda env create -f environment.yaml; conda activate reclaim
+name: reclaim
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - snakemake>=8
+  - pip
+  - pip:
+      - .

@@ -1,11 +1,11 @@
-SHELL   := /bin/bash
+SHELL := /bin/bash
 .DEFAULT_GOAL := all
-CORES   ?= 8
-WF      := workflow
+CORES ?= 8
+WF := workflow
 RESULTS := results
 
 CONDA_RUN := source ~/miniconda3/etc/profile.d/conda.sh && conda activate snakemake &&
-SM        := cd $(WF) && $(CONDA_RUN) { ulimit -Sv 209715200 2> /dev/null || true; } && snakemake --use-conda --cores $(CORES) --rerun-triggers mtime
+SM := cd $(WF) && $(CONDA_RUN) { ulimit -Sv 209715200 2> /dev/null || true; } && snakemake --use-conda --cores $(CORES) --rerun-triggers mtime
 SM_REPORT := cd $(WF) && $(CONDA_RUN) snakemake -s Snakefile_noise_report --use-conda --cores 1
 
 # noise sweep eval dirs (relative to workflow/, comma-separated for the Rmd param)
@@ -23,9 +23,7 @@ NOISE_REPORT_CHR := $(RESULTS)/noise_sweep_chromium.html
         report_noise_smartseq2 report_noise_chromium reports_noise \
         help
 
-# -----------------------------------------------------------------------
 # base simulations
-# -----------------------------------------------------------------------
 
 simulation_smartseq2:
 	$(SM) --configfile configs/simulation_smartseq2.yaml
@@ -33,7 +31,6 @@ simulation_smartseq2:
 simulation_chromium:
 	$(SM) --configfile configs/simulation_chromium.yaml
 
-# -----------------------------------------------------------------------
 
 noise_smartseq2_0pct:
 	$(SM) --configfile configs/simulation_smartseq2_noise_0pct.yaml
@@ -49,9 +46,7 @@ noise_smartseq2_10pct:
 
 noise_smartseq2: noise_smartseq2_0pct noise_smartseq2_1pct noise_smartseq2_5pct noise_smartseq2_10pct
 
-# -----------------------------------------------------------------------
 # noise sweep - Chromium
-# -----------------------------------------------------------------------
 
 noise_chromium_0pct:
 	$(SM) --configfile configs/simulation_chromium_noise_0pct.yaml
@@ -67,7 +62,6 @@ noise_chromium_10pct:
 
 noise_chromium: noise_chromium_0pct noise_chromium_1pct noise_chromium_5pct noise_chromium_10pct
 
-# -----------------------------------------------------------------------
 
 $(NOISE_REPORT_SS2):
 	mkdir -p $(RESULTS)
@@ -81,15 +75,11 @@ report_noise_smartseq2: $(NOISE_REPORT_SS2)
 report_noise_chromium:  $(NOISE_REPORT_CHR)
 reports_noise: report_noise_smartseq2 report_noise_chromium
 
-# -----------------------------------------------------------------------
 # all
-# -----------------------------------------------------------------------
 
 all: simulation_smartseq2 simulation_chromium noise_smartseq2 noise_chromium reports_noise
 
-# -----------------------------------------------------------------------
 # help
-# -----------------------------------------------------------------------
 
 help:
 	@echo "Usage: make [target] [CORES=N]   (default CORES=$(CORES))"

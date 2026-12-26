@@ -12,6 +12,23 @@ The sc pipeline downloads 10x Chromium FASTQs from SRA with `fasterq-dump --incl
 
 The de_simulation pipeline is a count-level power benchmark. It loads pre-computed gene and repeat count TSVs from a real run, fits NB parameters, and resamples count matrices over a 2D grid of gene and repeat library size scalers, planting a known fold change at a fixed feature set. It scores no-norm, TMM, and RUVg(k=1..k_max) for power and FPR.
 
+## Command line and config
+
+`reclaim quant` writes `reclaim_config.yaml` in the output folder and runs the bulk or sc pipeline on local FASTQ files. A sample of `dataset.samples` lists SRA runs (`srrs`) or local files: `fastq_1` and `fastq_2` for bulk, `cb_fastqs` and `cdna_fastqs` (one file per lane) for Chromium. The default aligner is STAR (bulk) or STARsolo (Chromium); `--low-memory` selects salmon for bulk. On whole-genome human runs the STAR index build peaked at 55 GB and alignment at 30 GB of RAM; the salmon index and quantification of all repeats peaked at 11.5 GB.
+
+Config keys:
+
+- `pipeline_type`: `simulation`, `bulk`, `sc`, `noise_report`, or `de_simulation`.
+- `base`: output directory of the run. `indices_base`: directory of references and indices, shared across runs.
+- `feature_sets`: `genes`, `repeats`, `genic_repeats`, `intergenic_repeats`. `granularities`: `locus`, `gene_id`, `family_id`, `class_id`.
+- `reference.chromosomes`: restricts the reference; empty keeps the whole genome.
+- `simulation.mutation_rate`: per-base substitution rate of simulated reads.
+- `real_data.library_layout`: `paired` (default) or `single`. `real_data.max_spots`: keeps the first spots of each SRA run.
+- `real_data.sc_cbumi_index`, `sc_cdna_index`: fasterq-dump file numbers of the barcode and cDNA reads (defaults 2 and 3). `cb_length`, `umi_length`: used by both STARsolo and kallisto bus.
+- `resources.max_threads`, `resources.max_mem_mb`: budget of the alignment rules; pass `--resources mem_mb=N` to cap their concurrent sum.
+- `report`: optional block rendering a user-supplied R Markdown file on the count tables.
+- `extra_modules`: Snakemake files included after the simulation modules; each appends a function returning its targets to `extra_module_outputs`.
+
 ## Reference preparation
 
 Genome sequence (GRCh38), gene annotation (Ensembl GTF), and repeat annotation (RepeatMasker, UCSC RMSK format converted to GTF via makeTEgtf) are downloaded or provided by the user. All shared reference files and aligner indices sit under a single `indices_base` directory. Multiple runs with different simulation parameters (e.g. noise sweeps) reuse the same indices without rebuilding.
