@@ -8,7 +8,7 @@ from collections import defaultdict
 
 
 def load_locus_map(locus_map_path, granularity):
-    """Returns dict"""
+    """Return dict: transcript_id -> group_id at the requested granularity"""
     col_index = {'locus': 0, 'gene_id': 1, 'family_id': 2, 'class_id': 3}
     if granularity not in col_index:
         sys.exit(f'Unknown granularity: {granularity}. Choose from: locus, gene_id, family_id, class_id')

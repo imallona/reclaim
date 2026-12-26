@@ -11,7 +11,7 @@ from scipy import stats
 
 
 def load_ground_truth(gt_path, granularity='gene_id', valid_locus_ids=None):
-    """Returns"""
+    """Return truth {cell_id: {feature_id: count}} and repeat_meta {feature_id: (family_id, class_id)}"""
     from collections import defaultdict as _dd
     raw = []
     with open(gt_path) as fh:
@@ -54,7 +54,7 @@ def load_ground_truth(gt_path, granularity='gene_id', valid_locus_ids=None):
 
 
 def load_count_matrix(tsv_path):
-    """Returns"""
+    """Return observed {cell_id: {feature_id: count}}, without zero entries, and the set of all matrix features, zero-count rows included"""
     observed = defaultdict(dict)
     all_matrix_features = set()
     with open(tsv_path) as fh:

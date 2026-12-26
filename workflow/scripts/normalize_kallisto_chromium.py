@@ -9,7 +9,7 @@ import scipy.io
 
 
 def load_locus_to_group(locus_map_path, granularity):
-    """Return dict"""
+    """Return dict: locus_id (gene_id column) -> group_id at the requested granularity"""
     col_idx = {'locus': 0, 'gene_id': 1, 'family_id': 2, 'class_id': 3}
     if granularity not in col_idx:
         sys.exit(f'Unknown granularity: {granularity}')

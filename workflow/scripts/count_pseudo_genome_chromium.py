@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Count reads per (cell barcode"""
+"""Count reads per (cell barcode, repeat feature) from a CB-tagged bowtie2 BAM"""
 
 import argparse
 import subprocess
