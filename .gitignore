@@ -7,4 +7,11 @@ results/
 internal_use/
 docs/*
 !docs/methods.md
+!docs/index.md
+!docs/outputs.md
+!docs/config.md
+!docs/cli.md
 !docs/reclaim-logo.svg
+build/
+*.egg-info/
+site/

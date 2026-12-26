@@ -7,9 +7,7 @@ from unittest.mock import MagicMock, patch
 import count_starsolo_locus as csl
 
 
-# ---------------------------------------------------------------------------
 # parse_locus_id
-# ---------------------------------------------------------------------------
 
 def test_parse_locus_id_plus_strand():
     result = csl.parse_locus_id("AluSz_dup1::chr10:10000-10435(+)")
@@ -26,9 +24,7 @@ def test_parse_locus_id_malformed_returns_none():
     assert csl.parse_locus_id("bad::coords") is None
 
 
-# ---------------------------------------------------------------------------
 # load_intervals
-# ---------------------------------------------------------------------------
 
 def test_load_intervals_basic(tmp_path):
     fa = tmp_path / "test.fa"
@@ -63,9 +59,7 @@ def test_load_intervals_deduplicates(tmp_path):
     assert len(intervals["10"]) == 1
 
 
-# ---------------------------------------------------------------------------
 # find_locus
-# ---------------------------------------------------------------------------
 
 def make_intervals():
     chrom_intervals = {"10": [(10000, 10200, "AluSz_dup1"), (20000, 20500, "L1_dup2")]}
@@ -108,9 +102,7 @@ def test_find_locus_unknown_chrom():
     assert csl.find_locus("chrX", 10100, cs, ci) is None
 
 
-# ---------------------------------------------------------------------------
 # process_smartseq2 with mocked subprocess
-# ---------------------------------------------------------------------------
 
 def make_fasta(tmp_path):
     fa = tmp_path / "rep.fa"
@@ -160,9 +152,7 @@ def test_process_smartseq2_multi_mode_keeps_multimappers(tmp_path):
     assert "cell_001" in cbs
 
 
-# ---------------------------------------------------------------------------
 # process_chromium with mocked subprocess
-# ---------------------------------------------------------------------------
 
 def test_process_chromium_assigns_reads(tmp_path):
     chrom_starts, chrom_intervals = csl.load_intervals(make_fasta(tmp_path))

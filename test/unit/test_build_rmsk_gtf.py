@@ -7,9 +7,7 @@ import gzip
 import build_rmsk_gtf as rmsk
 
 
-# ---------------------------------------------------------------------------
 # make_gtf_attributes
-# ---------------------------------------------------------------------------
 
 def test_make_gtf_attributes_format():
     attr = rmsk.make_gtf_attributes('AluSz6', 3, 'Alu', 'SINE')
@@ -26,9 +24,7 @@ def test_make_gtf_attributes_locus_index():
     assert 'transcript_id "L1PA2_dup5"' in a5
 
 
-# ---------------------------------------------------------------------------
 # convert_rmsk_to_gtf
-# ---------------------------------------------------------------------------
 
 
 def rmsk_row(chrom='chr1', start=100, end=400, strand='+',

@@ -5,9 +5,7 @@ import random
 import simulate_reads as sr
 
 
-# ---------------------------------------------------------------------------
 # reverse_complement
-# ---------------------------------------------------------------------------
 
 def test_reverse_complement_known():
     assert sr.reverse_complement('ATCG') == 'CGAT'
@@ -34,9 +32,7 @@ def test_reverse_complement_involution():
     assert sr.reverse_complement(sr.reverse_complement(seq)) == seq
 
 
-# ---------------------------------------------------------------------------
 # parse_gtf_attribute
-# ---------------------------------------------------------------------------
 
 def test_parse_gtf_attribute_basic():
     attrs = 'gene_id "AluSz6"; transcript_id "AluSz6_dup1"; family_id "Alu";'
@@ -55,9 +51,7 @@ def test_parse_gtf_attribute_no_quotes():
     assert sr.parse_gtf_attribute(attrs, 'gene_id') == 'AluSz6'
 
 
-# ---------------------------------------------------------------------------
 # extract_repeat_sequence
-# ---------------------------------------------------------------------------
 
 def test_extract_repeat_sequence_forward_strand():
     chrom = 'A' * 100 + 'GATTACA' * 10 + 'T' * 100
@@ -105,9 +99,7 @@ def test_extract_repeat_sequence_n_just_above_threshold():
     assert sr.extract_repeat_sequence(chrom, 0, 100, '+') is None
 
 
-# ---------------------------------------------------------------------------
 # sample_subseq
-# ---------------------------------------------------------------------------
 
 def test_sample_subseq_correct_length():
     rng = random.Random(42)
@@ -132,9 +124,7 @@ def test_sample_subseq_only_valid_bases():
     assert all(b in 'ACGTN' for b in sub)
 
 
-# ---------------------------------------------------------------------------
 # sample_count_geometric
-# ---------------------------------------------------------------------------
 
 def test_sample_count_geometric_always_positive():
     rng = random.Random(0)
@@ -154,13 +144,11 @@ def test_sample_count_geometric_mean_approx():
     rng = random.Random(42)
     counts = [sr.sample_count_geometric(rng, mean=5.0) for _ in range(5000)]
     mean = sum(counts) / len(counts)
-    # geometric with mean=5 should be around 5, allow ±1.5
+    # geometric with mean=5 should be around 5, allow +-1.5
     assert 3.5 <= mean <= 6.5
 
 
-# ---------------------------------------------------------------------------
 # build_cell_plan
-# ---------------------------------------------------------------------------
 
 def test_build_cell_plan_structure():
     intervals = {
@@ -179,9 +167,7 @@ def test_build_cell_plan_structure():
             assert count >= 1
 
 
-# ---------------------------------------------------------------------------
 # build_locus_to_cells
-# ---------------------------------------------------------------------------
 
 def test_build_locus_to_cells_groups_correctly():
     plan = {
@@ -197,9 +183,7 @@ def test_build_locus_to_cells_groups_correctly():
     assert 'cell_002' in cell_ids_for_A
 
 
-# ---------------------------------------------------------------------------
 # write_ground_truth
-# ---------------------------------------------------------------------------
 
 def test_write_ground_truth_format(tmp_path):
     ground_truth = {
@@ -237,9 +221,7 @@ def test_write_ground_truth_total_rows(tmp_path):
     assert len(lines) == 4  # header + 3 data rows
 
 
-# ---------------------------------------------------------------------------
 # parse_gtf_repeats_by_chrom  (uses in-memory GTF string)
-# ---------------------------------------------------------------------------
 
 def test_parse_gtf_repeats_by_chrom_minimal(tmp_path):
     gtf_content = (
@@ -290,9 +272,7 @@ def test_parse_gtf_repeats_by_chrom_allowed_chroms(tmp_path):
     assert 'chr2' not in intervals
 
 
-# ---------------------------------------------------------------------------
 # parse_gtf_repeats_by_chrom - additional branch coverage
-# ---------------------------------------------------------------------------
 
 def test_parse_gtf_repeats_by_chrom_skips_comment_lines(tmp_path):
     gtf_content = (
@@ -349,9 +329,7 @@ def test_parse_gtf_repeats_by_chrom_max_per_chrom_no_truncation(tmp_path):
     assert len(intervals['chr1']) == 1
 
 
-# ---------------------------------------------------------------------------
 # stream_fasta_by_chrom
-# ---------------------------------------------------------------------------
 
 def test_stream_fasta_by_chrom_plain(tmp_path):
     fa = tmp_path / 'test.fa'
@@ -385,9 +363,7 @@ def test_stream_fasta_by_chrom_skips_unwanted(tmp_path):
     assert 'chr99' not in result
 
 
-# ---------------------------------------------------------------------------
 # make_qual and safe_id
-# ---------------------------------------------------------------------------
 
 def test_make_qual_default_char():
     assert sr.make_qual(5) == 'FFFFF'
@@ -406,9 +382,7 @@ def test_safe_id_no_change():
     assert sr.safe_id('AluSz6_dup1') == 'AluSz6_dup1'
 
 
-# ---------------------------------------------------------------------------
 # build_chrom_locus_coords
-# ---------------------------------------------------------------------------
 
 def test_build_chrom_locus_coords_basic():
     plan = {

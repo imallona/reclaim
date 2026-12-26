@@ -7,9 +7,7 @@ import pytest
 import evaluate as ev
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 def make_truth_obs(n_cells=4, n_features=8, seed=42):
     """Return a (truth, observed) pair where observed = truth (perfect)."""
@@ -21,9 +19,7 @@ def make_truth_obs(n_cells=4, n_features=8, seed=42):
     return truth, obs, cells, feats
 
 
-# ---------------------------------------------------------------------------
 # 1. Scale invariance of rank-based metrics
-# ---------------------------------------------------------------------------
 
 def test_scale_invariance_pearson():
     """Multiplying observed by a scalar should not change Pearson."""
@@ -59,9 +55,7 @@ def test_scale_changes_rmse():
     assert m2['log1p_rmse'] > m1['log1p_rmse']
 
 
-# ---------------------------------------------------------------------------
 # 2. Monotone recall: adding true positives never decreases recall
-# ---------------------------------------------------------------------------
 
 def test_monotone_recall_adding_true_positives():
     """Start with a partially correct observer"""
@@ -90,9 +84,7 @@ def test_monotone_recall_full_recovery_is_maximum():
     assert m_full['f1'] >= m_partial['f1'] - 1e-9
 
 
-# ---------------------------------------------------------------------------
 # 3. Noise degrades metrics monotonically
-# ---------------------------------------------------------------------------
 
 def test_increasing_noise_degrades_pearson():
     """
@@ -119,9 +111,7 @@ def test_increasing_noise_degrades_pearson():
             prev_r = float(r)
 
 
-# ---------------------------------------------------------------------------
 # 4. Perfect observer strictly beats null observer
-# ---------------------------------------------------------------------------
 
 def test_perfect_beats_null_on_all_metrics():
     truth, perfect_obs, cells, feats = make_truth_obs(seed=3)
@@ -139,9 +129,7 @@ def test_perfect_beats_null_on_all_metrics():
             < float(m_null['log1p_rmse']))
 
 
-# ---------------------------------------------------------------------------
 # 5. Granularity aggregation consistency
-# ---------------------------------------------------------------------------
 
 def test_locus_counts_summed_to_family_give_correct_metrics(tmp_path):
     """A locus-level count matrix summed to family_id should give the same result as loading ground truth at family_id granularity directly"""
@@ -212,9 +200,7 @@ def test_locus_counts_summed_to_family_give_correct_metrics(tmp_path):
     assert recall == pytest.approx(1.0, abs=1e-4)
 
 
-# ---------------------------------------------------------------------------
 # 6. Random counts give low (not artificially inflated) metrics
-# ---------------------------------------------------------------------------
 
 def test_random_observer_gives_low_correlation():
     """A random observer uncorrelated with truth should give Pearson near 0"""
