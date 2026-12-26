@@ -1,30 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Alignment and quantification for paired-end bulk RNA-seq.
-
-This module expects config['real_data']['samples'] to be a dict mapping
-sample_id to a dict with R1 and R2 keys holding the FASTQ paths.
-
-Three aligners are supported. Plain STAR aligns each sample independently
-(no STARsolo), and featureCounts counts reads against the requested GTF.
-Kallisto runs quant in paired-end mode (two FASTQs, no --single flag).
-Salmon runs quant with -1 and -2 for the two mates.
-
-All three produce output at
-    counts/{aligner}_{feature_set}_{granularity}_unique.tsv
-which is the same naming convention used by the rest of the pipeline.
-
-Kallisto and salmon normalization reuse the existing scripts
-normalize_kallisto_smartseq2_granular.py and normalize_alevin_smartseq2.py.
-Those scripts take --cell-ids and --cell-dirs and work for bulk samples
-because each sample is treated as one cell.
-
-For the STAR path, featureCounts output is aggregated inline in the
-aggregate_star_bulk rule. For genes the Geneid column from featureCounts
-is already the gene_id so t2g lookup is skipped. For repeat feature sets
-the Geneid is the locus ID and the t2g file maps it to the requested
-granularity (locus, gene_id, family_id, or class_id).
-"""
+"""Alignment and quantification for paired-end bulk RNA-seq"""
 
 import os.path as op
 
@@ -36,6 +11,13 @@ if not _bulk_cell_ids:
 
 _bulk_r1 = lambda wc: _bulk_samples[wc.sample_id]['R1']
 _bulk_r2 = lambda wc: _bulk_samples[wc.sample_id]['R2']
+
+
+def _locus_map_for_feature_set(wildcards):
+    if wildcards.feature_set == 'genes':
+        return []
+    return op.join(config['indices_base'], 'indices', genome_tag,
+                   f'{wildcards.feature_set}_locus_map.tsv')
 
 
 def _t2g_for_gran(wildcards):
@@ -124,8 +106,8 @@ rule featurecounts_bulk:
 
 
 # Aggregate per-sample featureCounts into a feature x sample matrix.
-# t2g is applied to roll locus-level Geneids up to the requested granularity.
-# For the genes feature_set the Geneid is already the gene_id; t2g is skipped.
+# featureCounts groups by gene_id; the locus map rolls gene_id up to family_id
+# or class_id. For the genes feature_set the Geneid is kept.
 
 rule aggregate_star_bulk:
     input:
@@ -135,56 +117,18 @@ rule aggregate_star_bulk:
             sample_id=_bulk_cell_ids,
             allow_missing=True,
         ),
-        t2g = _t2g_for_gran,
+        locus_map = _locus_map_for_feature_set,
     output:
         tsv = op.join(config['base'], 'counts',
                       'star_{feature_set}_{granularity}_unique.tsv'),
     wildcard_constraints:
         feature_set = 'genes|repeats|genic_repeats|intergenic_repeats',
-        granularity = 'locus|gene_id|family_id|class_id',
+        granularity = 'gene_id|family_id|class_id',
     log:
         op.join(config['base'], 'logs',
                 'aggregate_star_bulk_{feature_set}_{granularity}.log'),
-    run:
-        import os
-        from collections import defaultdict
-
-        use_t2g = wildcards.feature_set != 'genes'
-
-        t2g = {}
-        if use_t2g:
-            with open(input.t2g) as fh:
-                for line in fh:
-                    parts = line.rstrip('\n').split('\t')
-                    if len(parts) >= 2:
-                        t2g[parts[0]] = parts[1]
-
-        sample_counts = {}
-        for path in sorted(input.counts):
-            sample_id = os.path.basename(os.path.dirname(path))
-            counts = defaultdict(float)
-            with open(path) as fh:
-                for line in fh:
-                    if line.startswith('#') or line.startswith('Geneid'):
-                        continue
-                    parts = line.rstrip('\n').split('\t')
-                    if len(parts) < 7:
-                        continue
-                    locus = parts[0]
-                    count = float(parts[-1])
-                    group = t2g.get(locus, locus) if use_t2g else locus
-                    counts[group] += count
-            sample_counts[sample_id] = counts
-
-        all_features = sorted({g for c in sample_counts.values() for g in c})
-        sample_order = sorted(sample_counts.keys())
-
-        with open(output.tsv, 'w') as fh:
-            fh.write('feature\t' + '\t'.join(sample_order) + '\n')
-            for feat in all_features:
-                row = [feat] + [str(sample_counts[s].get(feat, 0.0))
-                                for s in sample_order]
-                fh.write('\t'.join(row) + '\n')
+    script:
+        '../scripts/aggregate_featurecounts_bulk.py'
 
 
 # Kallisto paired-end quant, one job per sample x feature_set

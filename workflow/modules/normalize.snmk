@@ -1,17 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Convert each aligner's native output to the standard feature x cell count TSV.
-
-Output naming convention (all aligners):
-  counts/{aligner}_{feature_set}_{granularity}_{multimapper_mode}.tsv
-
-For kallisto and alevin, multimapper_mode is always "unique".
-For starsolo and bowtie2, multimapper_mode is "unique" or "multi".
-For the genes feature_set, granularity is always "gene_id".
-
-Technology (smartseq2 vs chromium) is taken from config and used to select
-inputs at module load time - one rule per aligner handles both technologies.
-"""
+"""Convert each aligner's native output to the standard feature x cell count TSV"""
 
 import os.path as op
 
@@ -80,10 +68,7 @@ rule normalize_starsolo:
         """
 
 
-# Same shape as normalize_starsolo but reads from the starsolo_tagcount
-# tree produced by sc_count_features.py. Outputs land at
-#   counts/starsolo_tagcount_<feature_set>_<granularity>_<multimapper_mode>.tsv
-# so the evaluation pipeline picks "starsolo_tagcount" up as just-another-aligner.
+# Same shape as normalize_starsolo but reads from the starsolo_tagcount tree produced by sc_count_features.py
 rule normalize_starsolo_tagcount:
     conda: op.join(workflow.basedir, 'envs', 'evaluation.yaml')
     input:

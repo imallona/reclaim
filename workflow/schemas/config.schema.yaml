@@ -22,6 +22,12 @@ properties:
     type: string
     enum: [simulation, bulk, sc, noise_report, de_simulation]
 
+  extra_modules:
+    type: array
+    description: Snakemake files included after the simulation modules; paths relative to the working directory.
+    items:
+      type: string
+
   sc_count_mode:
     type: string
     enum: [per_featureset, tagcount]
@@ -115,6 +121,10 @@ properties:
       library_layout:
         type: string
         enum: [single, paired]
+      max_spots:
+        type: integer
+        minimum: 0
+        description: keep the first max_spots spots of each SRA run; 0 keeps all
       chemistry:
         type: string
         enum: [10xv2, 10xv3]

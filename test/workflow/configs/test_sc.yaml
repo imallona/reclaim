@@ -1,0 +1,70 @@
+## Single-cell dry run config; three public Chromium v3 samples.
+base: "../results/test_sc"
+indices_base: "../results/shared"
+pipeline_type: sc
+sc_count_mode: per_featureset
+reference:
+  assembly: hg38
+  ensembl_release: "112"
+  chromosomes: []
+  filter_genic: true
+  rmsk_source: ucsc_flatfile
+  genome_fasta: "../results/shared/refs/GRCh38.dna.primary_assembly.fa.gz"
+  repeats_gtf: "../results/shared/refs/hg38_rmsk_TE.gtf.gz"
+  genes_gtf: "../results/shared/refs/GRCh38.112.genes.gtf.gz"
+real_data:
+  technology: chromium
+  chemistry: 10xv3
+  cb_length: 16
+  umi_length: 12
+  sc_cbumi_index: 2
+  sc_cdna_index: 3
+dataset:
+  sra_study: SRP434658
+  geo_accession: GSE230647
+  metadata_url: "https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSE230647&format=file&file=GSE230647%5Fsingle%5Fcell%5Fmetadata%5Ftdp43ha%2Etxt%2Egz"
+  samples:
+    GSM7230455:
+      gsm: GSM7230455
+      condition: tdp43_oe
+      culture_weeks: 4
+      replicate: B
+      srrs:
+        - SRR24314031
+        - SRR24314032
+    GSM7230454:
+      gsm: GSM7230454
+      condition: tdp43_oe
+      culture_weeks: 4
+      replicate: A
+      srrs:
+        - SRR24314033
+        - SRR24314034
+    GSM7230453:
+      gsm: GSM7230453
+      condition: tdp43_oe
+      culture_weeks: 2
+      srrs:
+        - SRR24314035
+        - SRR24314036
+feature_sets:
+  - genes
+  - genic_repeats
+  - intergenic_repeats
+aligners:
+  - starsolo
+  - kallisto
+aligner_params:
+  starsolo:
+    multimapper_modes:
+      - unique
+      - multi
+    extra_args: ""
+  kallisto:
+    extra_args: ""
+granularities:
+  - gene_id
+  - family_id
+resources:
+  max_threads: 10
+  max_mem_mb: 60000

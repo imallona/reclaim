@@ -1,14 +1,4 @@
-"""
-Standalone Snakefile for rendering the noise sweep HTML report.
-
-Usage (from workflow/):
-    snakemake -s Snakefile_noise_report --use-conda --cores 1 \
-        --config \
-            eval_dirs="dir1,dir2,dir3,dir4" \
-            output_file="/abs/path/to/report.html"
-
-Both parameters are required.
-"""
+"""Standalone Snakefile for rendering the noise sweep HTML report"""
 
 import os.path as op
 
@@ -23,8 +13,8 @@ rule render_noise_sweep_report:
         html = _output_file
     params:
         eval_dirs   = _eval_dirs,
-        output_file = _output_file,
-        csv_outdir  = op.dirname(_output_file),
+        output_file = op.abspath(_output_file),
+        csv_outdir  = op.abspath(op.dirname(_output_file)),
         rmd         = _rmd
     conda:
         op.join(workflow.basedir, 'envs', 'rmarkdown.yaml')

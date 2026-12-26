@@ -1,30 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Reference building: genome index for STAR, repeat FASTA, gene transcript FASTA,
-and per-aligner indices parameterized by {feature_set}.
-
-feature_set values (4 total):
-  genes              - Ensembl gene annotation
-  repeats            - full RepeatMasker annotation
-  genic_repeats      - TE loci overlapping a gene body on the same strand
-  intergenic_repeats - TE loci with no same-strand overlap to any gene body
-
-For repeat feature_sets the following are built per feature_set:
-  {feature_set}.fa              - extracted repeat sequences (pseudo-genome FASTA)
-  {feature_set}_locus_map.tsv   - 4-col TSV: transcript_id, gene_id, family_id, class_id
-  {feature_set}_t2g_{gran}.tsv  - 2-col TSV: transcript_id -> group (SmartSeq2 normalisation)
-  {feature_set}_t2g_full_locus.tsv - FASTA-header IDs -> locus (for alevin chromium --tgMap)
-
-Design notes:
-  - The genic, intergenic, and repeat-harboring-genes subsets all use
-    stranded overlap (bedtools intersect -s). The two repeat subsets are
-    complementary by construction and together cover every RepeatMasker
-    locus exactly once.
-  - The STAR genome index uses the genes GTF (not the repeats GTF) as
-    sjdbGTFfile so spliced alignments follow annotated exon boundaries. The
-    per-feature-set GTF is supplied downstream at run time (featureCounts for
-    bulk, STARsolo --sjdbGTFfile for single-cell).
-"""
+"""Reference building"""
 
 import os.path as op
 
@@ -61,10 +36,7 @@ def sequences_fasta(wildcards):
 
 
 def t2g_path(wildcards):
-    """t2g path for alevin chromium --tgMap.
-    Returns genes_t2g for genes, or locus-level full-header t2g for repeat feature_sets
-    (full FASTA header IDs; granularity aggregation happens during normalisation).
-    """
+    """t2g path for alevin chromium --tgMap"""
     if wildcards.feature_set == 'genes':
         return op.join(config['indices_base'], 'indices', genome_tag, 'genes_t2g.tsv')
     return op.join(config['indices_base'], 'indices', genome_tag,
@@ -89,6 +61,14 @@ rule decompress_genome:
                 active' \
             > {output}
         """
+
+
+rule index_genome:
+    """An index left by an earlier chromosome set is older than the genome and is rebuilt."""
+    conda: op.join(workflow.basedir, 'envs', 'star.yaml')
+    input: rules.decompress_genome.output
+    output: op.join(config['indices_base'], 'tmp', 'genome.fa.fai')
+    shell: "samtools faidx {input}"
 
 
 rule decompress_repeats_gtf:
@@ -207,6 +187,7 @@ rule extract_feature_set_fasta:
     conda: op.join(workflow.basedir, 'envs', 'star.yaml')
     input:
         genome = rules.decompress_genome.output,
+        genome_index = rules.index_genome.output,
         gtf = gtf_for_repeat_feature_set
     output:
         fasta = op.join(config['indices_base'], 'indices', genome_tag, '{feature_set}.fa'),
@@ -245,6 +226,7 @@ rule extract_gene_transcripts:
     conda: op.join(workflow.basedir, 'envs', 'star.yaml')
     input:
         genome = rules.decompress_genome.output,
+        genome_index = rules.index_genome.output,
         genes_gtf = rules.decompress_genes_gtf.output
     output:
         transcripts_fasta = op.join(config['indices_base'], 'indices', genome_tag, 'genes.fa')
@@ -312,10 +294,7 @@ rule build_t2g:
 # t2g_full: FASTA-header IDs -> group (for alevin chromium --tgMap)
 
 rule build_t2g_full:
-    """Two-column TSV: full FASTA header (transcript_id::chrom:start-end(strand)) -> group.
-    granularity=locus maps each FASTA header to its bare transcript_id.
-    This is the canonical input for salmon alevin --tgMap (chromium mode).
-    """
+    """Two-column TSV: full FASTA header (transcript_id::chrom:start-end(strand)) -> group"""
     conda: op.join(workflow.basedir, 'envs', 'python.yaml')
     input:
         locus_map = op.join(config['indices_base'], 'indices', genome_tag,

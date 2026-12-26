@@ -1,10 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Simulation rules for SmartSeq2 and Chromium modes.
-Calls simulate_reads.py which streams FASTA chromosome by chromosome.
-Output FASTQs and ground_truth.tsv (with repeat family and class columns) land under
-  {base}/simulations/{technology}/
-"""
+"""Simulation rules for SmartSeq2 and Chromium modes"""
 
 import os.path as op
 
@@ -73,6 +68,7 @@ rule simulate_chromium:
         r1 = op.join(config['base'], 'simulations', 'chromium', 'R1.fastq.gz'),
         r2 = op.join(config['base'], 'simulations', 'chromium', 'R2.fastq.gz'),
         barcodes = op.join(config['base'], 'simulations', 'chromium', 'barcodes.txt'),
+        barcode_to_cell_id = op.join(config['base'], 'simulations', 'chromium', 'barcode_to_cell_id.tsv'),
         repeat_fasta = op.join(config['base'], 'simulations', 'chromium', 'simulated_repeats.fa')
     params:
         outdir = op.join(config['base'], 'simulations', 'chromium'),

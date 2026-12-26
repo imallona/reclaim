@@ -1,36 +1,5 @@
 #!/usr/bin/env python3
-"""
-Count reads per (cell barcode, repeat locus) from a STARsolo BAM.
-
-STARsolo aligns reads to the full genome. This script overlaps each alignment
-with repeat locus intervals (parsed from the feature FASTA headers) to assign it
-to a locus_id (= transcript_id, e.g. AluSz6_dup1).
-
-Locus assignment: a read is assigned to a locus if the alignment start position
-falls within the locus interval. For reads overlapping multiple loci, only the
-first (smallest genomic start) matching locus is counted.
-
-Interval coordinates are loaded from the feature FASTA whose headers encode
-transcript_id::chrom:start-end(strand). This is a permanent index artifact,
-unlike the repeats.gtf which is a temp file. The locus_id stored in the output
-is the transcript_id (bare, no coordinates), matching locus_map col 0 and the
-count matrices produced by bowtie2/kallisto/alevin.
-
-Modes:
-  smartseq2  - Cell ID is the prefix of the read name before _r{n}_,
-               set by simulate_reads.py. All reads per (cell, locus) are counted.
-               No CB:Z tag is present in SmartSeq2 STARsolo BAMs.
-  chromium  - CB:Z = cell barcode, UB:Z = UMI. UMI deduplication is performed
-              per (CB, locus) by counting distinct UMIs per cell.
-
-Scalability:
-  Chromium: BAM is sorted by CB tag into a temporary file. Reads are streamed
-  one cell at a time, so peak memory is O(loci_per_cell x umis_per_locus).
-  SmartSeq2: BAM is read directly (sorted by coordinate). All cells are
-  accumulated simultaneously; with ~20 cells this is negligible memory.
-
-Output: feature x cell TSV (rows=locus_ids, cols=cell barcodes, first col=feature_id).
-"""
+"""Count reads per (cell barcode, repeat locus) from a STARsolo BAM"""
 
 import argparse
 import bisect
@@ -43,11 +12,7 @@ from collections import defaultdict
 
 
 def parse_locus_id(locus_id):
-    """
-    Parse a locus_id string of the form gene_id::chrom:start-end(strand).
-    Returns (chrom, start_0, end_0, strand) or None if malformed.
-    start_0 is 0-based, end_0 is 0-based exclusive (= GTF end field value).
-    """
+    """Parse a locus_id string of the form gene_id::chrom:start-end(strand)"""
     try:
         gene_part, coords = locus_id.split("::", 1)
         colon_idx = coords.rfind(":")
@@ -64,18 +29,7 @@ def parse_locus_id(locus_id):
 
 
 def load_intervals(fasta_path):
-    """
-    Parse a feature FASTA file whose headers encode coordinates as
-    transcript_id::chrom:start-end(strand) and build per-chrom sorted
-    interval lists for fast overlap queries.
-
-    locus_id is the transcript_id (part before ::), which is the canonical
-    per-locus identifier used in locus_map col 0 and count matrices.
-
-    Returns:
-      chrom_starts: {chrom: sorted list of start positions}
-      chrom_intervals: {chrom: list of (start, end, locus_id) sorted by start}
-    """
+    """Parse a feature FASTA file whose headers encode coordinates as transcript_id::chrom:start-end(strand) and build per-chrom sorted interval lists for fast overlap queries"""
     chrom_intervals = defaultdict(list)
     with open(fasta_path) as fh:
         for line in fh:
@@ -107,10 +61,7 @@ def load_intervals(fasta_path):
 
 
 def find_locus(chrom, pos, chrom_starts, chrom_intervals):
-    """
-    Find the first locus whose interval contains pos (0-based).
-    Returns locus_id string or None.
-    """
+    """Find the first locus whose interval contains pos (0-based)"""
     intervals = chrom_intervals.get(chrom)
     if not intervals:
         return None
@@ -143,11 +94,7 @@ def sort_bam_by_cb(bam_path, n_threads):
 
 
 def process_smartseq2(bam_path, chrom_starts, chrom_intervals, multimapper_mode):
-    """
-    Process SmartSeq2 BAM: cell_id is the prefix of QNAME before _r{n}_.
-    Reads are sorted by coordinate (interleaved across cells) so we accumulate
-    all cells simultaneously.
-    """
+    """Process SmartSeq2 BAM: cell_id is the prefix of QNAME before _r{n}_"""
     counts = defaultdict(lambda: defaultdict(int))
     all_cbs = set()
     all_loci = set()
@@ -202,10 +149,7 @@ def process_smartseq2(bam_path, chrom_starts, chrom_intervals, multimapper_mode)
 
 
 def process_chromium(bam_path, chrom_starts, chrom_intervals, multimapper_mode, n_threads):
-    """
-    Process Chromium BAM: sort by CB tag, stream one cell at a time to cap memory.
-    UMI deduplication per (CB, locus).
-    """
+    """Process Chromium BAM: sort by CB tag, stream one cell at a time to cap memory"""
     sorted_bam = sort_bam_by_cb(bam_path, n_threads)
 
     counts = defaultdict(lambda: defaultdict(int))

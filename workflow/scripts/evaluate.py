@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""
-Compare aligner output against simulation ground truth and produce metrics tables.
-
-Outputs:
-  {output_prefix}_global_metrics.tsv    - one row with global accuracy and compute metrics
-  {output_prefix}_per_cell_metrics.tsv  - per-cell Pearson and Spearman correlations
-  {output_prefix}_per_family_metrics.tsv - metrics broken down by repeat class_id
-"""
+"""Compare aligner output against simulation ground truth and produce metrics tables"""
 
 import argparse
 import csv
@@ -18,17 +11,7 @@ from scipy import stats
 
 
 def load_ground_truth(gt_path, granularity='gene_id', valid_locus_ids=None):
-    """
-    Returns:
-      truth: {cell_id: {feature_id: count}}
-      repeat_meta: {feature_id: (family_id, class_id)}
-
-    granularity controls how ground truth counts are aggregated:
-      locus     - use locus_id (finest level: individual repeat instance)
-      gene_id   - group by repeat_id (= gene_id; sums across loci of same gene)
-      family_id - sum true_count by cell_id + family_id
-      class_id  - sum true_count by cell_id + class_id
-    """
+    """Return truth {cell_id: {feature_id: count}} and repeat_meta {feature_id: (family_id, class_id)}"""
     from collections import defaultdict as _dd
     raw = []
     with open(gt_path) as fh:
@@ -71,11 +54,7 @@ def load_ground_truth(gt_path, granularity='gene_id', valid_locus_ids=None):
 
 
 def load_count_matrix(tsv_path):
-    """
-    Returns:
-      observed: {cell_id: {repeat_id: count}}
-      all_matrix_features: set of all feature IDs in the matrix (incl. zero-count rows)
-    """
+    """Return observed {cell_id: {feature_id: count}}, without zero entries, and the set of all matrix features, zero-count rows included"""
     observed = defaultdict(dict)
     all_matrix_features = set()
     with open(tsv_path) as fh:
@@ -233,10 +212,7 @@ def main():
     ap.add_argument('--output-prefix', required=True)
     args = ap.parse_args()
 
-    # Load locus map FIRST so truth is filtered at locus level before aggregation.
-    # Without this, at gene_id granularity a gene_id such as AluSz6 that has copies
-    # in both genic and intergenic regions carries intergenic counts into a
-    # genic_repeats evaluation (and vice-versa), inflating truth vs observed.
+    # Load locus map FIRST so truth is filtered at locus level before aggregation
     locus_map_features = set()
     valid_locus_ids = None
     if args.locus_map and os.path.exists(args.locus_map):

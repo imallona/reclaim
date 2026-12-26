@@ -1,16 +1,7 @@
-"""
-Unit tests for workflow/scripts/build_repeat_biology_annotation.py
-
-The pure classification helpers are covered by test_biology_annotations.py;
-here we exercise the I/O-orchestration pieces: FASTA random access by .fai
-arithmetic, strand-aware merged-interval overlap, and the end-to-end
-aggregation from a tiny rmsk fixture.
-"""
+"""Unit tests for workflow/scripts/build_repeat_biology_annotation.py"""
 import gzip
 import os
-import textwrap
 
-import pytest
 
 import build_repeat_biology_annotation as bra
 

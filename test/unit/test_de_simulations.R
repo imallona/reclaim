@@ -1,9 +1,5 @@
 #!/usr/bin/env Rscript
 ## Unit tests for workflow/scripts/de_simulations.R
-##
-## Sources the helpers from the production script and uses them on small
-## synthetic matrices. Exits non-zero on any failure. Designed to require only
-## edgeR, RUVSeq, EDASeq, Biobase, and matrixStats from the edger conda env.
 
 suppressPackageStartupMessages({
   library(edgeR)
@@ -129,6 +125,14 @@ picked_classes <- class_id[plant_w$idx]
 report("select_de_features class_weights respect zero-weighted class",
        !any(picked_classes == "DNA"))
 
+## select_de_features: n_de above the weighted features is capped
+plant_cap <- env$select_de_features(fids, n_de = 45, fc = 3,
+                                    class_id = class_id, class_weights = weights,
+                                    seed = 3L)
+report("select_de_features caps n_de at the weighted features",
+       length(plant_cap$idx) == sum(class_id != "DNA")
+       && !any(class_id[plant_cap$idx] == "DNA"))
+
 ## select_de_features: zero n_de returns empty plant set
 plant_zero <- env$select_de_features(fids, n_de = 0, fc = 3, seed = 1L)
 report("select_de_features n_de=0 returns no plant",
@@ -192,9 +196,6 @@ report("recovered_logfc_table aligns and NAs missing",
        && abs(rec$recovered_logfc[1] - 1.1) < 1e-9)
 
 ## TMM compresses recovered logFC under high-fraction same-sign DE
-## while gene_lib stays close to the planted value. This is the central
-## scientific claim of the coordinated-derepression panel; this test
-## locks it in at the unit level.
 set.seed(42)
 n_g <- 600
 n_r <- 200
@@ -250,6 +251,19 @@ report("load_repeat_class_map roundtrips and NA-fills missing",
        && mm[1] == "LINE" && mm[2] == "SINE" && mm[3] == "LTR"
        && is.na(mm[4]))
 unlink(tmp_map)
+
+## load_repeat_class_map: headerless 4-column locus map
+tmp_locus_map <- tempfile(fileext = ".tsv")
+write.table(data.frame(c("t1", "t2", "t3"), c("g1", "g2", "g3"),
+                       c("L1", "Alu", "L1"), c("LINE", "SINE", "LINE")),
+            tmp_locus_map, sep = "\t", quote = FALSE, row.names = FALSE,
+            col.names = FALSE)
+locus_classes <- env$load_repeat_class_map(tmp_locus_map, c("Alu", "L1", "x"),
+                                           granularity_column = "family_id")
+report("load_repeat_class_map reads a headerless locus map",
+       locus_classes[1] == "SINE" && locus_classes[2] == "LINE"
+       && is.na(locus_classes[3]))
+unlink(tmp_locus_map)
 
 ## summarize_grid aggregates iterations correctly across all methods
 sc_df <- co_out$scores

@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""
-Count reads per repeat feature from bowtie2 pseudo-genome BAMs.
-
-For each BAM, runs samtools idxstats and parses the reference names.
-Reference names have the form: transcript_id::chrom:start-end(strand)
-Splits on '::' to extract transcript_id, then aggregates by the
-requested granularity level using the locus map TSV.
-
-Locus map TSV columns (tab-separated, no header):
-    transcript_id  gene_id  family_id  class_id
-
-Outputs a feature x cell count TSV (rows=features, cols=cells, first col=feature_id).
-"""
+"""Count reads per repeat feature from bowtie2 pseudo-genome BAMs"""
 
 import argparse
 import subprocess
@@ -20,13 +8,7 @@ from collections import defaultdict
 
 
 def load_locus_map(locus_map_path, granularity):
-    """
-    Returns dict: transcript_id -> group_id based on granularity.
-    For 'locus': transcript_id -> transcript_id (identity).
-    For 'gene_id': transcript_id -> gene_id
-    For 'family_id': transcript_id -> family_id
-    For 'class_id': transcript_id -> class_id
-    """
+    """Return dict: transcript_id -> group_id at the requested granularity"""
     col_index = {'locus': 0, 'gene_id': 1, 'family_id': 2, 'class_id': 3}
     if granularity not in col_index:
         sys.exit(f'Unknown granularity: {granularity}. Choose from: locus, gene_id, family_id, class_id')
@@ -50,10 +32,7 @@ def load_locus_map(locus_map_path, granularity):
 
 
 def count_bam(bam_path, tid_to_group):
-    """
-    Run samtools idxstats on bam_path and aggregate mapped reads by group.
-    Returns dict: group_id -> count (int).
-    """
+    """Run samtools idxstats on bam_path and aggregate mapped reads by group"""
     result = subprocess.run(
         ['samtools', 'idxstats', bam_path],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True

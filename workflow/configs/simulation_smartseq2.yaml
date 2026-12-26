@@ -22,10 +22,6 @@ simulation:
   mutation_rate: 0.001
 
 # Feature sets to quantify against:
-#   genes              - Ensembl gene annotation
-#   repeats            - full RepeatMasker annotation
-#   genic_repeats      - TE loci overlapping at least one gene body
-#   intergenic_repeats - TE loci with no overlap to any gene body
 feature_sets:
   - repeats
   - genes

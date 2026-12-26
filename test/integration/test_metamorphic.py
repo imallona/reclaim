@@ -1,26 +1,4 @@
-"""
-Metamorphic tests for the evaluation pipeline.
-
-Metamorphic testing verifies properties that must hold across transformations
-of the input, without needing exact expected values.  This is especially
-useful for a bioinformatics benchmarking pipeline where true correct outputs
-are not always known in advance.
-
-Properties tested
------------------
-1. Scale invariance:     multiplying observed counts by a constant should not
-                         change Pearson or Spearman (but will change RMSE).
-2. Monotone recall:      adding true positives to observed should increase
-                         or maintain recall - never decrease it.
-3. Noise degrades metrics:  adding random noise to a perfect observer should
-                         monotonically worsen Pearson and RMSE.
-4. Null observer is worst:  a perfect observer beats a zero observer on all
-                         quantification and detection metrics.
-5. Permuting cell labels degrades per-cell metrics but not global metrics
-                         computed on pooled counts.
-6. Family_id granularity:  summing a perfect locus-level count matrix to
-                         family_id should also give perfect metrics.
-"""
+"""Metamorphic tests for the evaluation pipeline"""
 import math
 import random
 
@@ -86,10 +64,7 @@ def test_scale_changes_rmse():
 # ---------------------------------------------------------------------------
 
 def test_monotone_recall_adding_true_positives():
-    """
-    Start with a partially correct observer.  Add more true positives.
-    Recall must not decrease.
-    """
+    """Start with a partially correct observer"""
     truth = {'c1': {'A': 5, 'B': 3, 'C': 2, 'D': 7}}
     feats = ['A', 'B', 'C', 'D']
 
@@ -169,11 +144,7 @@ def test_perfect_beats_null_on_all_metrics():
 # ---------------------------------------------------------------------------
 
 def test_locus_counts_summed_to_family_give_correct_metrics(tmp_path):
-    """
-    A locus-level count matrix summed to family_id should give the same
-    result as loading ground truth at family_id granularity directly.
-    Validates that the granularity aggregation pipeline is self-consistent.
-    """
+    """A locus-level count matrix summed to family_id should give the same result as loading ground truth at family_id granularity directly"""
     import csv
     import os
     import sys
@@ -246,10 +217,7 @@ def test_locus_counts_summed_to_family_give_correct_metrics(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_random_observer_gives_low_correlation():
-    """
-    A random observer uncorrelated with truth should give Pearson near 0.
-    Uses enough data points to make this reliable.
-    """
+    """A random observer uncorrelated with truth should give Pearson near 0"""
     rng = random.Random(99)
     n_feats = 50
     feats = [f'f{i}' for i in range(n_feats)]

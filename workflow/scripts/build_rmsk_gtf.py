@@ -1,32 +1,5 @@
 #!/usr/bin/env python3
-"""
-Convert a UCSC rmsk.txt.gz flat file (or per-chromosome MySQL query output)
-to a repeat-annotated GTF.
-
-UCSC rmsk.txt.gz columns (0-based index):
-  0  bin
-  1  swScore
-  2  milliDiv
-  3  milliDel
-  4  milliIns
-  5  genoName   (chromosome, e.g. chr1)
-  6  genoStart  (0-based)
-  7  genoEnd
-  8  genoLeft
-  9  strand     (+ or -)
-  10 repName    (specific element name, e.g. L1PA2)
-  11 repClass   (LINE, SINE, LTR, DNA, ...)
-  12 repFamily  (L1, Alu, ERV1, ...)
-  13 repStart
-  14 repEnd
-  15 repLeft
-  16 id
-
-Output GTF attributes:
-  gene_id "repName"; transcript_id "repName_dupN"; family_id "repFamily"; class_id "repClass";
-
-The file is processed line by line so only one line is in memory at a time.
-"""
+"""Convert a UCSC rmsk.txt.gz flat file (or per-chromosome MySQL query output) to a repeat-annotated GTF"""
 
 import argparse
 import gzip

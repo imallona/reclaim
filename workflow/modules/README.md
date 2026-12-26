@@ -8,7 +8,7 @@ Each `.snmk` file is a self-contained Snakemake module included by the main `Sna
 |---|---|---|
 | `download_references.snmk` | always | Download genome FASTA, genes GTF, and RepeatMasker annotation from Ensembl/UCSC |
 | `reference.snmk` | always | Build indices (STAR, Kallisto, Salmon, Bowtie2), extract repeat/gene FASTAs, genic/intergenic filtering |
-| `data_acquisition.snmk` | `pipeline_type: simulation` | Legacy SRA download rule reused by the simulation pipeline (colon_cancer_cell_lines layout) |
+| `data_acquisition.snmk` | `pipeline_type: simulation` | SRA download rule of the simulation pipeline |
 | `download_sra.snmk` | `pipeline_type: bulk` or `sc` | SRA download for real-data bulk and sc pipelines; honours `real_data.sc_cbumi_index` / `sc_cdna_index` for 10x Chromium splitting |
 | `simulations.snmk` | `pipeline_type: simulation` | Simulate SmartSeq2 per-cell FASTQs or Chromium R1/R2 from repeat loci |
 | `starsolo.snmk` | `starsolo` in aligners, simulation pipeline | STARsolo alignment (SmartSeq2 manifest or Chromium CB_UMI_Simple) |
@@ -19,9 +19,15 @@ Each `.snmk` file is a self-contained Snakemake module included by the main `Sna
 | `bowtie2.snmk` | `bowtie2` in aligners, simulation pipeline | Bowtie2 alignment to repeat pseudo-genome + `samtools idxstats` counting |
 | `bulk_paired.snmk` | `pipeline_type: bulk`, `library_layout: paired` | STAR, kallisto, salmon for paired-end bulk RNA-seq |
 | `bulk_single.snmk` | `pipeline_type: bulk`, `library_layout: single` | STAR, kallisto (--single), salmon (--unmatedReads) for single-end bulk RNA-seq |
-| `normalize.snmk` | always | Convert each aligner's native output to a common feature x cell TSV |
+| `normalize.snmk` | `pipeline_type: simulation` | Convert each aligner's native output to a common feature x cell TSV |
 | `evaluation.snmk` | `pipeline_type: simulation` | Compare normalized counts against simulation ground truth; produce metric tables and HTML report |
 | `noise_report.snmk` | `pipeline_type: noise_report` | Render the cross-mutation-rate noise sweep HTML report from existing evaluation dirs |
+| `bam_index.snmk` | `sc_count_mode: tagcount` | Index the STARsolo sorted BAM |
+| `starsolo_tagcount.snmk` | `sc_count_mode: tagcount`, Chromium | Recount the genes-aligned STARsolo BAM against each repeat feature set |
+| `smartseq2_tagcount.snmk` | `sc_count_mode: tagcount`, SmartSeq2 simulation | Same recount without UMIs |
+| `render_report.snmk` | `report` block in a bulk or sc config | Render a user-supplied R Markdown file on the count tables |
+| `starsolo_log_summary.snmk` | `starsolo_log_summary: true` | Summarize STARsolo logs |
+| `per_cell_mismatch.snmk` | `per_cell_mismatch: true` | Per-cell mismatch rates from the STARsolo BAM |
 | `de_simulations.snmk` | `pipeline_type: de_simulation` | Count-level power benchmark for repeat DE: resamples gene/repeat counts over a 2D library-size grid, plants a known fold change, scores no-norm/TMM/RUVg, and renders the HTML report |
 
 ## Chromosome subsetting and `genome_tag`
@@ -54,12 +60,9 @@ The aggregation is performed at the normalization step using a locus map (`indic
 
 ## Bowtie2 pseudo-genome approach
 
-Rather than aligning to the full genome and using featureCounts (which requires chromosome names in the BAM to match those in the annotation GTF), Bowtie2 is indexed against a **pseudo-genome FASTA** of extracted repeat sequences (`indices/{genome_tag}/repeats.fa`).  Each repeat locus becomes its own reference "chromosome" named `transcript_id::chrom:start-end(strand)`.
+Bowtie2 is indexed against a pseudo-genome FASTA of extracted repeat sequences (`indices/{genome_tag}/repeats.fa`).  Each repeat locus becomes its own reference named `transcript_id::chrom:start-end(strand)`.
 
-Read counts per locus are obtained with `samtools idxstats` and aggregated by the `count_pseudo_genome.py` script.  This approach has two key advantages:
-
-1. Counting is exact per-locus without GTF/chromosome name reconciliation.
-2. Multi-granularity outputs (locus -> family -> class) are produced in a single pass.
+Read counts per locus are obtained with `samtools idxstats` and aggregated by the `count_pseudo_genome.py` script.
 
 ## Technology and library layout
 
@@ -78,8 +81,6 @@ Bulk (`library_layout` under `real_data`):
 |---|---|---|
 | `single` | R1 only per sample | kallisto `quant`, salmon `quant`, STAR |
 | `paired` | R1 + R2 per sample | kallisto `quant`, salmon `quant`, STAR |
-
-SmartSeq2 and bulk single both produce one FASTQ per sample or cell and share the same per-file normalization scripts. The difference is that SmartSeq2 runs the simulation pipeline with per-cell ground truth, while bulk single processes real SRA downloads without cell barcodes.
 
 ## Adding a new aligner
 

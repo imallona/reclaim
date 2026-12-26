@@ -1,19 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Repeats in scRNA-seq: unified pipeline entry point.
-
-Select the pipeline type via --configfile:
-  pipeline_type: simulation  - simulate reads, align, evaluate
-  pipeline_type: bulk        - bulk RNA-seq (STAR + kallisto + salmon)
-  pipeline_type: sc          - 10x Chromium single-cell (STARsolo + kallisto)
-  pipeline_type: noise_report - render noise sweep HTML report
-  pipeline_type: de_simulation - count-level RUV power benchmark
-
-Example:
-  snakemake --use-conda --cores N --configfile configs/simulation_smartseq2.yaml
-  snakemake --use-conda --cores N --configfile configs/gse230647_sc.yaml
-  snakemake --use-conda --cores N --configfile configs/gse230647_bulk.yaml
-"""
+"""Repeats in scRNA-seq"""
 
 import os
 import os.path as op
@@ -25,6 +11,9 @@ configfile: "config.yaml"
 validate(config, op.join(workflow.basedir, 'schemas', 'config.schema.yaml'))
 
 _pipeline_type = config.get('pipeline_type')
+
+# a module listed in extra_modules appends a function returning its targets
+extra_module_outputs = []
 if _pipeline_type not in ('simulation', 'bulk', 'sc', 'noise_report', 'de_simulation'):
     raise ValueError(
         f"pipeline_type must be simulation|bulk|sc|noise_report|de_simulation, got {_pipeline_type!r}"
@@ -49,10 +38,6 @@ if _pipeline_type == 'simulation':
     bowtie2_modes = (config.get('aligner_params', {}).get('bowtie2', {})
                      .get('multimapper_modes', ['unique']))
     # Pseudoaligner modes default to ['unique'] for back-compat: existing
-    # configs that don't list multimapper_modes for kallisto/alevin keep
-    # producing the historical single-mode output. Adding 'em' (kallisto)
-    # or 'noem' (alevin) to the list opts in to the EM-vs-uniform
-    # cross-aligner comparison the simulation benchmark surfaces.
     kallisto_modes = (config.get('aligner_params', {}).get('kallisto', {})
                       .get('multimapper_modes', ['unique']))
     alevin_modes = (config.get('aligner_params', {}).get('alevin', {})
@@ -76,13 +61,6 @@ if _pipeline_type == 'simulation':
     _eval_fsets = _repeat_fsets
 
     # starsolo_tagcount as an opt-in aligner: re-counts the STARsolo BAM
-    # via sc_count_features.py against each repeat feature_set GTF. Two
-    # technology variants:
-    #   * chromium: real UMIs in UB tag; --umi-dedup 1mm_all (default).
-    #   * smartseq2: no real UMIs; --umi-dedup none. Requires CB tag on
-    #                STARsolo SmartSeq2 reads (see starsolo.snmk).
-    # Only repeat feature_sets are produced; (genes, gene_id) is served by
-    # STARsolo's own Solo.out/Gene matrix.
     _has_chromium_tagcount = ('starsolo_tagcount' in active_aligners
                               and sim_technology == 'chromium')
     _has_smartseq2_tagcount = ('starsolo_tagcount' in active_aligners
@@ -120,8 +98,8 @@ if _pipeline_type == 'simulation':
         include: "modules/starsolo_tagcount.snmk"
     if _has_smartseq2_tagcount:
         include: "modules/smartseq2_tagcount.snmk"
-    if config.get('external_benchmark', False):
-        include: "modules/external_tools_benchmark.snmk"
+    for _extra_module in config.get('extra_modules', []):
+        include: op.abspath(_extra_module)
 
     for _d in ['tmp', 'logs', 'benchmarks', 'counts', 'evaluation']:
         os.makedirs(op.join(config['base'], _d), exist_ok=True)
@@ -218,14 +196,7 @@ if _pipeline_type == 'sc':
 
     _render_report_inputs = []  # set after starsolo_bams/kallisto_counts are defined
 
-    # sc_count_mode toggles the STAR-side counting architecture without
-    # rebuilding existing analyses on disk. Default is per_featureset (one
-    # STAR run per (sample, feature_set), STARsolo emits the count matrix
-    # natively). tagcount switches to one STAR run per library
-    # aligned with genes.gtf, plus pysam-based recount per feature_set
-    # (starsolo_tagcount); its outputs live under
-    # <base>/starsolo_tagcount/ so they coexist with per_featureset
-    # outputs at <base>/starsolo/ without collision.
+    # sc_count_mode toggles the STAR-side counting architecture without rebuilding existing analyses on disk
     sc_count_mode = config.get('sc_count_mode', 'per_featureset')
     if sc_count_mode not in ('per_featureset', 'tagcount'):
         raise ValueError(
@@ -314,10 +285,7 @@ def simulation_count_outputs():
                 feature_set=_repeat_fsets, multimapper_mode=starsolo_modes)
 
     if 'starsolo_tagcount' in active_aligners:
-        # tagcount runs on chromium (real UMIs) and smartseq2 (none-dedup).
-        # Repeat feature_sets only; (genes, gene_id) comes from STARsolo's
-        # own Solo.out/Gene matrix. Locus is not produced by
-        # sc_count_features.py (gene_id is the finest level it emits).
+        # tagcount runs on chromium (real UMIs) and smartseq2 (none-dedup)
         if _non_locus_grans:
             outputs += expand(
                 op.join(counts_dir,
@@ -397,7 +365,7 @@ def bulk_count_outputs():
             outputs += expand(
                 op.join(counts_dir, f'{aligner}_{{feature_set}}_{{granularity}}_unique.tsv'),
                 feature_set=_repeat_fsets, granularity=_non_locus_grans)
-        if _has_locus:
+        if _has_locus and aligner != 'star':
             outputs += expand(
                 op.join(counts_dir, f'{aligner}_{{feature_set}}_locus_unique.tsv'),
                 feature_set=_repeat_fsets)
@@ -408,9 +376,6 @@ def starsolo_bams():
     if 'starsolo' not in active_aligners:
         return []
     # In tagcount mode only the canonical-feature_set BAM is needed (the
-    # tagcount path re-counts that single BAM against every feature_set),
-    # so we drop the per-feature_set fanout. per_featureset keeps the
-    # full enumeration for backward compatibility.
     if sc_count_mode == 'tagcount':
         canonical = _tagcount_canonical_fs
         return [
@@ -498,8 +463,8 @@ def _all_inputs():
         inputs += simulation_outputs()
         inputs += simulation_count_outputs()
         inputs += simulation_evaluation_outputs()
-        if config.get('external_benchmark', False):
-            inputs += external_benchmark_outputs()
+        for extra_outputs in extra_module_outputs:
+            inputs += extra_outputs()
 
     elif _pipeline_type == 'bulk':
         inputs += [_raw_r1(sid) for sid in _bulk_sample_ids]

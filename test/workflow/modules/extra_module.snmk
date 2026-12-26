@@ -1,0 +1,8 @@
+rule extra_module_target:
+    output:
+        op.join(config['base'], 'extra_module_target.txt')
+    shell:
+        "touch {output}"
+
+
+extra_module_outputs.append(lambda: rules.extra_module_target.output)

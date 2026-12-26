@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""
-Convert a STARsolo Solo.out/Gene/raw directory to the standard
-feature x cell TSV used by evaluate.py.
-
-Supports multi-level aggregation for repeat feature sets via --locus-map
-and --granularity:
-  gene_id   - output as-is (STARsolo native gene_id level)
-  family_id - aggregate gene_ids to RepeatMasker family using locus map
-  class_id  - aggregate gene_ids to RepeatMasker class using locus map
-
-The locus map TSV has columns (no header): transcript_id, gene_id, family_id, class_id.
-gene_id -> group is derived by scanning column 1 -> target column (unique pairs).
-"""
+"""Convert a STARsolo Solo.out/Gene/raw directory to the standard feature x cell TSV used by evaluate.py"""
 
 import argparse
 import gzip
@@ -51,10 +39,7 @@ def build_gene_to_group(locus_map_path, granularity):
 
 
 def _format_value(v):
-    """Render a count as integer when whole (the common case) and as a
-    short float when fractional. sc_count_features.py emits 1/NH weights
-    in --multimapper multi mode, so silent int-truncation here would
-    invalidate tagcount-multi evaluation against ground truth."""
+    """Render a count as integer when whole (the common case) and as a short float when fractional"""
     if v == 0:
         return '0'
     iv = int(v)

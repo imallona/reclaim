@@ -1,15 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-STARsolo alignment and quantification for SmartSeq2 and Chromium data.
-
-Wildcards:
-  {multimapper_mode} - "unique" (Unique) or "multi" (EM)
-  {feature_set}      - annotation to quantify against (genes, repeats,
-                       genic_repeats, intergenic_repeats)
-
-SmartSeq2 does not support EM multimappers; "multi" mode is silently ignored
-by rule all for SmartSeq2 configs (not requested in output functions).
-"""
+"""STARsolo alignment and quantification for SmartSeq2 and Chromium data"""
 
 import os.path as op
 

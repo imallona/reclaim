@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""
-Count reads per (cell barcode, repeat feature) from a CB-tagged bowtie2 BAM.
-
-Reads must have a CB:Z tag set by tag_bam_chromium.py.  The script streams
-the BAM once via samtools view, accumulates a sparse (cb, feature) -> count
-dict, and writes a feature x cell TSV.
-
-Reference names in the pseudo-genome BAM have the form:
-    transcript_id::chrom:start-end(strand)
-
-The transcript_id prefix is looked up in the locus map to resolve the
-requested granularity (gene_id, family_id, class_id, or locus).
-
-Memory: O(n_expressed_cb_feature_pairs); the full matrix is never allocated.
-"""
+"""Count reads per (cell barcode, repeat feature) from a CB-tagged bowtie2 BAM"""
 
 import argparse
 import subprocess

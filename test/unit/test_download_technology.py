@@ -1,9 +1,4 @@
-"""
-Unit tests for the library_layout-based download output logic in download_sra.snmk.
-
-The rule produces R2 only for library_layout: paired. These tests verify the
-Python expressions that drive that decision without invoking Snakemake.
-"""
+"""Unit tests for the library_layout-based download output logic in download_sra.snmk"""
 import pytest
 
 

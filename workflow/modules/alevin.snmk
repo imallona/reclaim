@@ -1,28 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Salmon quantification for simulation pipelines.
-
-SmartSeq2: salmon quant per cell (one run per cell FASTQ).
-Chromium:  salmon alevin with droplet chemistry flags.
-
-Both modes support {feature_set}: genes, repeats, genic_repeats, intergenic_repeats.
-
-Multimapper handling (chromium only, via salmon alevin flag):
-  unique : default behaviour (alevin's built-in VBEM redistribution). The
-           label is kept as "unique" for back-compatibility with the
-           historical output layout. NB: this is NOT unique-mapper-only;
-           VBEM is alevin's analogue of EM and is the closest thing
-           alevin offers without --noem.
-  noem   : passes --noem; alevin reverts to a non-iterative count
-           assignment that approximates uniform multimapper distribution.
-
-For chromium, alevin uses a locus-level t2g (identity mapping) so
-normalisation can later aggregate to any granularity without re-running
-alignment.
-
-Bulk RNA-seq uses a separate salmon rule in modules/bulk_single.snmk or
-modules/bulk_paired.snmk.
-"""
+"""Salmon quantification for simulation pipelines"""
 
 import os.path as op
 

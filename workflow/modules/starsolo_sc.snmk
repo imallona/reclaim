@@ -1,22 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-STARsolo alignment for 10x Chromium single-cell data.
-
-Expects these globals from the including Snakefile:
-  _sc_samples, _sc_sample_ids, _cb_len, _umi_len, _umi_start,
-  starsolo_modes, feature_sets, genome_tag,
-  sample_cb_files(sample_id), sample_cdna_files(sample_id)
-
-Reads are supplied as comma-separated lists across lanes (SRRs) so
-fasterq-dump outputs feed directly into STAR without concatenation.
-
-One STAR run per (sample_id, feature_set) writes both the unique and
-the EM count matrix via --soloMultiMappers Unique EM. The rule declares
-both unique_{feature_set}/ and multi_{feature_set}/ outputs and copies
-the EM matrix plus the shared barcodes/features into the multi/ sister
-directory, so downstream rules see both modes from one alignment.
-Halves the number of STAR runs.
-"""
+"""STARsolo alignment for 10x Chromium single-cell data"""
 
 import os.path as op
 
@@ -79,10 +62,7 @@ rule starsolo_chromium_sc:
         umi_start = _umi_start,
         cdna_csv = lambda wc, input: ','.join(input.cdna),
         cb_csv = lambda wc, input: ','.join(input.cb),
-        # EmptyDrops_CR for genes; STARsolo applies its own defaults for
-        # the algorithm parameters. None for repeat feature_sets, where
-        # cell filtering on a repeat-only count distribution would be
-        # noise-dominated (no real knee).
+        # EmptyDrops_CR for genes; STARsolo applies its own defaults for the algorithm parameters
         solo_cell_filter = lambda wc: ('EmptyDrops_CR'
                                         if wc.feature_set == 'genes'
                                         else 'None'),

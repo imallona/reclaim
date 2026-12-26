@@ -1,34 +1,4 @@
-"""
-Shared biology annotations for repeat elements.
-
-Pure helper functions used by reference-building scripts and downstream DGE
-reports to stratify detected repeats by biology-driven properties that help
-explain detection vs non-detection in polyA-selection assays.
-
-Functions:
-
-  classify_family_age(rep_name)
-      Approximate age bracket (young / medium / old / unknown) from a
-      RepeatMasker subfamily name. Useful at the gene_id granularity of the
-      pipeline where gene_id == repName.
-
-  classify_family_age_from_divergence(milli_div)
-      Age bracket from RepeatMasker milliDiv (per-mille base divergence).
-      More principled than the name-based version when milliDiv is available.
-
-  strand_vs_gene(repeat_strand, gene_strands)
-      Classify a repeat locus as sense / antisense / both / intergenic with
-      respect to overlapping gene annotation on its own and opposite strand.
-
-  longest_a_run(sequence)
-      Length of the longest contiguous run of adenines in a sequence. Used
-      as a proxy for internal polyA priming potential when passed a region
-      downstream of a repeat in mRNA-sense orientation.
-
-All functions are pure and side-effect free so they can be reused from
-multiple scripts, imported in tests, and called row-by-row from streaming
-readers over large rmsk/gtf inputs.
-"""
+"""Shared biology annotations for repeat elements"""
 
 import re
 
@@ -47,25 +17,7 @@ _HERV_YOUNG = re.compile(r'^HERVK|^LTR5|^HERVH')
 
 
 def classify_family_age(rep_name):
-    """Return an age bracket for a repeat subfamily name.
-
-    Returns one of "young", "medium", "old", or "unknown".
-
-    Brackets are approximate and based on published subfamily ages for the
-    major retrotransposon classes:
-
-        L1HS, L1PA2-7        young    (roughly below 15 My)
-        L1PA8-16             medium
-        L1PA17+, L1PB, L1M*  old      (roughly above 50 My)
-        AluY                 young
-        AluS                 medium
-        AluJ, FLAM, FRAM     old
-        SVA_A-F              young    (below 25 My)
-        HERVK, LTR5, HERVH   young    (loose call for ERV proviruses)
-
-    Anything not matching returns "unknown" so callers can decide how to
-    treat it.
-    """
+    """Return an age bracket for a repeat subfamily name"""
     if not rep_name:
         return "unknown"
     if _L1_YOUNG.match(rep_name):
@@ -92,18 +44,7 @@ MEDIUM_MILLIDIV_MAX = 200
 
 
 def classify_family_age_from_divergence(milli_div):
-    """Bucket a RepeatMasker milliDiv value into an age bracket.
-
-    Returns one of "young", "medium", "old", or "unknown". milliDiv is
-    expressed in per-mille substitutions (0 to ~1000). Thresholds map
-    roughly to the subfamily brackets used in classify_family_age:
-
-        milliDiv <= 50    young
-        50 < milliDiv <= 200   medium
-        milliDiv > 200    old
-
-    Non-finite and negative inputs return "unknown".
-    """
+    """Bucket a RepeatMasker milliDiv value into an age bracket"""
     if milli_div is None:
         return "unknown"
     try:
@@ -120,24 +61,7 @@ def classify_family_age_from_divergence(milli_div):
 
 
 def strand_vs_gene(repeat_strand, gene_strands):
-    """Classify a repeat locus's strand relationship to overlapping genes.
-
-    Parameters
-    ----------
-    repeat_strand : str
-        Strand of the repeat, "+" or "-".
-    gene_strands : iterable of str
-        Strands of genes whose bodies overlap the repeat locus. Empty
-        means no overlap.
-
-    Returns
-    -------
-    str
-        "intergenic"  no gene body overlap
-        "sense"       at least one same-strand overlap, no opposite-strand
-        "antisense"   only opposite-strand overlaps
-        "both"        overlaps on both strands (bidirectional loci)
-    """
+    """Classify a repeat locus's strand relationship to overlapping genes"""
     strands = set(gene_strands)
     if not strands:
         return "intergenic"
@@ -155,15 +79,7 @@ _A_RUN = re.compile(r'A+', re.IGNORECASE)
 
 
 def longest_a_run(sequence):
-    """Return the length of the longest contiguous run of As in sequence.
-
-    Case insensitive. Returns 0 for empty or None input, or when no A is
-    present. Any non-A character (including N) breaks the run.
-
-    For detecting internal polyA priming risk, pass the genomic sequence
-    downstream of the repeat (in mRNA-sense orientation: reverse-complement
-    the reference if the repeat is on the minus strand).
-    """
+    """Return the length of the longest contiguous run of As in sequence"""
     if not sequence:
         return 0
     best = 0

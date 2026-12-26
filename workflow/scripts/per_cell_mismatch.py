@@ -1,18 +1,5 @@
 #!/usr/bin/env python3
-"""
-Per-cell mismatch summary from a STARsolo chromium BAM.
-
-For each cell barcode listed in the perturbation table (filtered to the given
-gem_group), sums aligned bases and NM tags from primary, non-supplementary
-alignments. Writes one row per kept cell:
-
-    sample_id, gem_group, cell_barcode,
-    n_reads, n_aligned_bases, sum_nm, mismatch_rate
-
-mismatch_rate is sum_nm / n_aligned_bases. NM (per the SAM spec) includes
-substitutions plus insertions and deletions, so this rate is mismatch+indel,
-not pure substitution.
-"""
+"""Per-cell mismatch summary from a STARsolo chromium BAM"""
 
 import argparse
 import csv

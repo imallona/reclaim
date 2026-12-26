@@ -1,15 +1,7 @@
 #!/usr/bin/env python3
-"""
-Merge featureCounts chunk TSVs into a single feature x cell matrix.
-
-For SmartSeq2: chunk filenames contain cell{N}_feat{M}; rows are stacked
-(feature axis from feat chunks) and columns are concatenated (cell axis from
-cell chunks).  For Chromium (feat-only chunks) the cell axis is already
-captured by featureCounts --byReadGroup, so we just stack row-wise.
-"""
+"""Merge featureCounts chunk TSVs into a single feature x cell matrix"""
 import argparse
 import re
-import sys
 from collections import defaultdict
 
 

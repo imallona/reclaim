@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""
-Convert bustools count output (MTX + barcodes + genes) to feature x cell TSV.
-
-The MTX from bustools count is (cells x loci); it is transposed to (loci x cells)
-before output.
-
-For repeat feature sets, supports granularity aggregation via --locus-map
-(4-col TSV: transcript_id, gene_id, family_id, class_id).  The genes file from
-bustools count contains locus IDs (= gene_id column of locus_map); these are
-aggregated to the requested --granularity by summing counts across loci that
-share the same group.
-
-For the genes feature set (no --locus-map), counts are written as-is at locus
-level.  granularity=gene_id is always a no-op (identity mapping).
-"""
+"""Convert bustools count output (MTX + barcodes + genes) to feature x cell TSV"""
 
 import argparse
 import sys
@@ -23,11 +9,7 @@ import scipy.io
 
 
 def load_locus_to_group(locus_map_path, granularity):
-    """Return dict: locus_id (gene_id col) -> group_id at the requested granularity.
-
-    locus_map columns (no header): transcript_id, gene_id, family_id, class_id
-    The bustools count genes file contains gene_id values (col 2, index 1).
-    """
+    """Return dict: locus_id (gene_id column) -> group_id at the requested granularity"""
     col_idx = {'locus': 0, 'gene_id': 1, 'family_id': 2, 'class_id': 3}
     if granularity not in col_idx:
         sys.exit(f'Unknown granularity: {granularity}')

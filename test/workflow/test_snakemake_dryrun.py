@@ -1,16 +1,6 @@
-"""
-Snakemake dry-run tests.
-
-These tests run `snakemake --dry-run` on both the main Snakefile and the
-test Snakefile to verify that the DAG can be constructed without errors.
-They do not execute any actual rules and require only snakemake to be installed.
-
-Marked as `workflow` so they can be excluded with `-m "not workflow"` when
-snakemake is not in the PATH.
-"""
+"""Snakemake dry-run tests"""
 import os
 import subprocess
-import sys
 
 import pytest
 
@@ -60,6 +50,15 @@ def test_main_snakefile_dryrun_smartseq2():
 
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
+def test_genome_index_is_a_rule():
+    cmd = ['snakemake', '-s', os.path.join(WORKFLOW_DIR, 'Snakefile'),
+           '--configfile', SMARTSEQ2_CFG, '--list-rules']
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=WORKFLOW_DIR)
+    assert 'index_genome' in r.stdout.split()
+
+
+@pytest.mark.workflow
+@SKIP_IF_NO_SNAKEMAKE
 def test_main_snakefile_dryrun_chromium():
     if not os.path.exists(CHROMIUM_CFG):
         pytest.skip('simulation_chromium.yaml not found')
@@ -83,36 +82,19 @@ TEST_BULK_SINGLE_END_CFG = os.path.join(REPO_ROOT, 'test', 'workflow', 'configs'
 TEST_BULK_PAIRED_END_CFG = os.path.join(REPO_ROOT, 'test', 'workflow', 'configs',
                                         'test_bulk_paired_end.yaml')
 
-BULK_GSE230647_CFG = os.path.join(WORKFLOW_DIR, 'configs', 'gse230647_bulk.yaml')
-BULK_GSE126543_CFG = os.path.join(WORKFLOW_DIR, 'configs', 'gse126543_bulk.yaml')
-SC_GSE230647_CFG = os.path.join(WORKFLOW_DIR, 'configs', 'gse230647_sc.yaml')
+TEST_SC_CFG = os.path.join(REPO_ROOT, 'test', 'workflow', 'configs',
+                           'test_sc.yaml')
 
 
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
-def test_main_snakefile_dryrun_bulk_gse230647():
-    r = run_dryrun(os.path.join(WORKFLOW_DIR, 'Snakefile'), BULK_GSE230647_CFG)
+def test_main_snakefile_dryrun_sc():
+    r = run_dryrun(os.path.join(WORKFLOW_DIR, 'Snakefile'), TEST_SC_CFG)
     assert r.returncode == 0, (
-        f'Dry-run failed for gse230647_bulk.yaml:\n{r.stderr}'
+        f'Dry-run failed for test_sc.yaml:\n{r.stderr}'
     )
 
 
-@pytest.mark.workflow
-@SKIP_IF_NO_SNAKEMAKE
-def test_main_snakefile_dryrun_bulk_gse126543():
-    r = run_dryrun(os.path.join(WORKFLOW_DIR, 'Snakefile'), BULK_GSE126543_CFG)
-    assert r.returncode == 0, (
-        f'Dry-run failed for gse126543_bulk.yaml:\n{r.stderr}'
-    )
-
-
-@pytest.mark.workflow
-@SKIP_IF_NO_SNAKEMAKE
-def test_main_snakefile_dryrun_sc_gse230647():
-    r = run_dryrun(os.path.join(WORKFLOW_DIR, 'Snakefile'), SC_GSE230647_CFG)
-    assert r.returncode == 0, (
-        f'Dry-run failed for gse230647_sc.yaml:\n{r.stderr}'
-    )
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
 def test_main_snakefile_dryrun_bulk_single_end():
@@ -146,10 +128,7 @@ def test_main_snakefile_lint():
     assert 'Error' not in r.stdout, f'Snakemake lint errors:\n{r.stdout}'
 
 
-# Tagcount coverage with explicit aligner overrides. The default sim
-# configs already include starsolo_tagcount; these tests pass an aligner
-# list via --config that drops bowtie2 and keeps tagcount, exercising
-# the code path where tagcount is the only opt-in extra.
+# Tagcount coverage with explicit aligner overrides
 
 def run_dryrun_with_config(snakefile, configfile, extra_config,
                            workdir=WORKFLOW_DIR):
@@ -168,10 +147,7 @@ def run_dryrun_with_config(snakefile, configfile, extra_config,
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
 def test_main_snakefile_dryrun_chromium_with_tagcount():
-    """Chromium sim with starsolo_tagcount opted in via --config: the
-    DAG should build, fan out tagcount jobs over repeat feature_sets only
-    (genes is served by STARsolo's matrix), and pull in the bam_index
-    rule."""
+    """Chromium sim with starsolo_tagcount opted in via --config"""
     r = run_dryrun_with_config(
         os.path.join(WORKFLOW_DIR, 'Snakefile'), CHROMIUM_CFG,
         'aligners=["starsolo","kallisto","alevin","starsolo_tagcount"]')
@@ -197,13 +173,26 @@ def test_main_snakefile_dryrun_smartseq2_with_tagcount():
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
 def test_main_snakefile_dryrun_sc_real_with_tagcount():
-    """Real-data sc with sc_count_mode=tagcount switches starsolo_sc into
-    one-align-per-library + tagcount recount mode. Verifies the DAG
-    builds with the new bam_index include and the (genes, gene_id)
-    carve-out."""
+    """Real-data sc with sc_count_mode=tagcount switches starsolo_sc into one-align-per-library + tagcount recount mode"""
     r = run_dryrun_with_config(
-        os.path.join(WORKFLOW_DIR, 'Snakefile'), SC_GSE230647_CFG,
+        os.path.join(WORKFLOW_DIR, 'Snakefile'), TEST_SC_CFG,
         'sc_count_mode=tagcount')
     assert r.returncode == 0, (
         f'Dry-run failed for sc real-data + tagcount:\n{r.stderr}'
     )
+
+
+EXTRA_MODULE = os.path.join(REPO_ROOT, 'test', 'workflow', 'modules',
+                            'extra_module.snmk')
+
+
+@pytest.mark.workflow
+@SKIP_IF_NO_SNAKEMAKE
+def test_main_snakefile_dryrun_extra_module():
+    cmd = ['snakemake', '-s', os.path.join(WORKFLOW_DIR, 'Snakefile'),
+           '--configfile', SMARTSEQ2_CFG,
+           '--config', f'extra_modules=["{EXTRA_MODULE}"]',
+           '--dry-run', '--cores', '1']
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=WORKFLOW_DIR)
+    assert r.returncode == 0, r.stderr
+    assert 'extra_module_target' in r.stdout

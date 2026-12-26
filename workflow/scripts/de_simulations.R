@@ -1,34 +1,5 @@
 #!/usr/bin/env Rscript
 ## de_simulations.R
-##
-## Count-level power benchmark for repeat differential expression as a function
-## of gene library size and repeat library size. Reads two pre-computed count
-## matrices (rows = features, cols = samples), fits negative-binomial mean and
-## dispersion from each, then sweeps a 2D grid of multiplicative library-size
-## scalers. At each grid cell it simulates new counts with a known fold change
-## planted at a fixed set of repeat features, runs several normalization
-## strategies, and reports power and false positive rate over n_iter replicates.
-##
-## Two scenarios are supported via config keys:
-##   - default: a small fraction of repeats DE, mixed direction. Probes
-##     power and FPR; the "most features not DE" assumption underlying TMM
-##     holds and TMM should be unbiased.
-##   - coordinated derepression: a large fraction of repeats DE, all in the
-##     same direction (signed_fraction = 1). Mirrors the TDP-43 OE biology
-##     where many young retrotransposon subfamilies move up together. The
-##     "most features not DE" assumption breaks; TMM-on-repeats compresses
-##     the recovered logFC. Gene-library-size transfer fits norm factors on
-##     the gene matrix (where the assumption still holds) and is unbiased.
-##
-## Both scenarios share the same code path. Method coverage in both:
-##   none, TMM, RUVg_k1..k_max, gene_lib.
-##
-## Outputs: power/FPR per method per grid cell (de_simulations_results.tsv),
-## per-iteration summary (de_simulations_summary.tsv), and per-feature
-## recovered-vs-planted logFC for bias-slope estimation
-## (de_simulations_recovered_logfc.tsv, gzipped).
-##
-## See docs/de_simulations.md for the plain-English description.
 
 suppressPackageStartupMessages({
   library(edgeR)
@@ -106,17 +77,7 @@ simulate_count_matrix <- function(mu, dispersion, n_samples, lib_scale = 1,
 }
 
 
-## Plant DE assignments at the feature level. Returns the picked indices, a
-## per-feature logFC vector matching the full feature space, and a logical
-## flag indicating which features carry signal. The signed_fraction argument
-## controls how many of the picked features get a positive logFC (vs negative).
-## A signed_fraction of 1.0 means full coordinated derepression (all up); 0.5
-## means balanced; values in between scale linearly. class_weights, if set,
-## must be a named numeric vector with one entry per class_id; selection
-## probability is proportional to class weight.
-##
-## Asserts on bounds, length matching, and weight positivity guard against
-## silent miswiring from upstream YAML.
+## Plant DE assignments at the feature level
 select_de_features <- function(feature_id, n_de, fc, signed_fraction = 1.0,
                                class_id = NULL, class_weights = NULL,
                                seed = 1L) {
@@ -140,6 +101,7 @@ select_de_features <- function(feature_id, n_de, fc, signed_fraction = 1.0,
   } else {
     weights <- rep(1, n_feat)
   }
+  n_de <- min(n_de, sum(weights > 0))
 
   set.seed(seed)
   if (n_de == 0L) {
@@ -165,17 +127,6 @@ select_de_features <- function(feature_id, n_de, fc, signed_fraction = 1.0,
 
 
 ## Resolve the per-feature class_id vector for the repeat matrix from an
-## optional class_map TSV. Returns NULL when class_map_path is empty.
-## Two TSV formats are accepted:
-##   - 2-column: feature_id, class_id (used as-is).
-##   - locus_map (4-column with transcript_id, gene_id, family_id, class_id):
-##     deduplicated on (granularity_column, class_id) and rolled up to a
-##     feature_id->class_id map. The granularity_column argument selects
-##     gene_id, family_id, or transcript_id, matching whatever level the
-##     repeat count matrix uses.
-## Missing features become NA class. The granularity_column argument is
-## ignored when the input is already a 2-column class_map. Kept in the
-## pure-R section so the helper is testable without Bioconductor.
 load_repeat_class_map <- function(class_map_path, feature_id,
                                   granularity_column = "family_id") {
   if (is.null(class_map_path) || !nzchar(class_map_path)) {
@@ -183,9 +134,16 @@ load_repeat_class_map <- function(class_map_path, feature_id,
   }
   stopifnot(file.exists(class_map_path),
             granularity_column %in% c("gene_id", "family_id", "transcript_id"))
-  m <- read.table(class_map_path, header = TRUE, sep = "\t",
-                  stringsAsFactors = FALSE, check.names = FALSE)
-  stopifnot("class_id" %in% colnames(m))
+  m <- read.table(class_map_path, header = FALSE, sep = "\t",
+                  stringsAsFactors = FALSE, quote = "\"", comment.char = "")
+  if ("class_id" %in% unlist(m[1, ])) {
+    colnames(m) <- unlist(m[1, ])
+    m <- m[-1, , drop = FALSE]
+  } else {
+    ## the pipeline's locus map has no header
+    stopifnot(ncol(m) == 4)
+    colnames(m) <- c("transcript_id", "gene_id", "family_id", "class_id")
+  }
   if ("feature_id" %in% colnames(m)) {
     key_col <- "feature_id"
   } else {
@@ -209,10 +167,7 @@ load_repeat_class_map <- function(class_map_path, feature_id,
 }
 
 
-## edgeR DE on a repeat count matrix using TMM size factors fit on the gene
-## matrix. Sample ordering must match between the two matrices; an assert
-## guards against silent reordering from caller code. No RUV covariates;
-## the design is whatever the caller passes.
+## edgeR DE on a repeat count matrix using TMM size factors fit on the gene matrix
 run_de_gene_lib <- function(repeat_counts, gene_counts, design) {
   stopifnot(is.matrix(repeat_counts), is.matrix(gene_counts),
             ncol(repeat_counts) == ncol(gene_counts),
@@ -231,11 +186,7 @@ run_de_gene_lib <- function(repeat_counts, gene_counts, design) {
 }
 
 
-## Build a recovered-logFC table aligned to the full feature_id space.
-## Features filtered out before testing get NA recovered_logfc; the planted
-## flag and planted_logfc are still populated so the caller can compute bias
-## slope conditional on the feature being testable. Used for the
-## TMM-compression bias panel.
+## Build a recovered-logFC table aligned to the full feature_id space
 recovered_logfc_table <- function(tt_df, feature_id, planted_logfc, planted) {
   stopifnot(is.character(feature_id),
             length(feature_id) == length(planted_logfc),
@@ -287,10 +238,7 @@ run_de_no_norm <- function(counts, design) {
 }
 
 
-## Power and FPR scoring. planted_features is the FULL planted-truth set,
-## including features that might have been filtered out before testing.
-## Filtered planted features count as FN, which is the correct behavior when
-## comparing across grid cells with very different repeat library sizes.
+## Power and FPR scoring
 score_calls <- function(tt_df, planted_features, fdr = 0.05) {
   called <- rownames(tt_df)[!is.na(tt_df$FDR) & tt_df$FDR <= fdr]
   truth <- planted_features
@@ -305,10 +253,7 @@ score_calls <- function(tt_df, planted_features, fdr = 0.05) {
 }
 
 
-## Run all methods on a (filtered) repeat matrix and return a list of
-## per-method topTags tables. RUVg keys are "RUVg_k1".."RUVg_kN" by k.
-## Returns NULL entries for methods that could not run (e.g. rank-deficient
-## RUV designs at small sample sizes); callers must handle NULL.
+## Run all methods on a (filtered) repeat matrix and return a list of per-method topTags tables
 run_methods_on_replicate <- function(repeat_counts_f, gene_counts_f, design,
                                      k_max, n_controls) {
   stopifnot(is.matrix(repeat_counts_f), is.matrix(gene_counts_f),
