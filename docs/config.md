@@ -1,6 +1,6 @@
 # Config files
 
-Simulations and SRA downloads take a config.
+Benchmarks and SRA downloads take a config.
 
 ```
 cd workflow
@@ -9,7 +9,7 @@ snakemake --configfile configs/simulation_chromium.yaml --use-conda --cores 8
 
 ## Simulation
 
-Reads from repeat loci, scored against the truth.
+Simulates, runs every quantifier, scores them.
 
 ```yaml
 pipeline_type: simulation

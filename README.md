@@ -8,24 +8,28 @@
 git clone https://github.com/imallona/reclaim && cd reclaim
 conda env create -f environment.yaml && conda activate reclaim
 
-# bulk, STAR and featureCounts, unique reads (about 56 GB of RAM for a whole human genome)
-reclaim quant --samples samples.tsv --technology bulk --outdir out --cores 8
+# bulk: STAR and featureCounts, unique reads
+reclaim quant --bulk --fastq a_R1.fastq.gz a_R2.fastq.gz b_R1.fastq.gz b_R2.fastq.gz --outdir out
 
-# bulk with salmon, about 12 GB of RAM
-reclaim quant --samples samples.tsv --technology bulk --outdir out --low-memory
+# bulk with salmon: about 12 GB of RAM instead of 56 GB
+reclaim quant --bulk --fastq *.fastq.gz --outdir out --low-memory
 
-# 10x Chromium, STARsolo
-reclaim quant --samples samples.tsv --technology chromium --outdir out --cores 8
+# 10x Chromium: STARsolo
+reclaim quant --chromium --fastq s1_S1_L001_R1_001.fastq.gz s1_S1_L001_R2_001.fastq.gz --outdir out
 
-# a quick look: one chromosome, dry run first
-reclaim quant --samples samples.tsv --technology bulk --outdir out --chromosomes chr10 --dry-run
+# Smart-seq2: one cell per file or pair
+reclaim quant --smartseq2 --fastq cells/*.fastq.gz --outdir out
+
+# simulated reads with known counts, then count them
+reclaim simulate --chromium --chromosomes chr10 --outdir sim
+reclaim quant --chromium --samples sim/samples.tsv --chromosomes chr10 --outdir sim_counts
 ```
 
-`samples.tsv` is tab-separated with the columns `sample`, `fastq_1` and `fastq_2`. Bulk takes one row per sample and `fastq_2` is empty for single-end reads. For Chromium `fastq_1` holds the barcode and UMI read and `fastq_2` the cDNA read, one row per lane. Bulk count tables go to `out/counts`, per repeat family (Alu) and subfamily (AluSz6); Chromium matrices go to `out/starsolo`. `reclaim quant --help` lists the other options (`--genome`, `--references`, `--aligner`, `--chemistry`); arguments after `--` go to Snakemake.
+Documentation: <https://imallona.github.io/reclaim/>.
 
-REclaim (REpetitive Elements + claim) is a Snakemake workflow, and the command writes a config and runs it. Snakemake 8 or later and conda are the only requirements; references, indices and tools are downloaded and built on the first run. STAR with unique reads is the default because it was the most accurate and among the cheapest quantifiers in simulations with known repeat expression.
+REclaim (REpetitive Elements + claim) counts repeats and genes per family, subfamily or locus. Mates are paired by `_R1`/`_R2` or `_1`/`_2` in the file name, and a sample sheet (`--samples`) replaces `--fastq` when names do not follow that. Snakemake 8 or later and conda are the only requirements; references, indices and tools are downloaded and built on the first run. STAR with unique reads is the default because it was the most accurate and among the cheapest quantifiers in simulations with known repeat expression.
 
-The same workflow simulates reads from repeat loci (Smart-seq2 or 10x Chromium), scores STARsolo, kallisto, salmon alevin and Bowtie 2 against the truth, and downloads public runs from SRA. These modes take a config file: `cd workflow && snakemake --configfile configs/simulation_chromium.yaml --use-conda --cores 8`, or `make help`. Methods and config keys are in [docs/methods.md](docs/methods.md), tests in [test/README.md](test/README.md), and the analyses of the accompanying note in [imallona/reclaim_analysis](https://github.com/imallona/reclaim_analysis) (private).
+The command runs a Snakemake workflow, which can also score STARsolo, kallisto, salmon alevin and Bowtie 2 against simulated truth and download public runs from SRA. Those modes take a config file, see the documentation and [docs/methods.md](docs/methods.md). The analyses of the accompanying note are in [imallona/reclaim_analysis](https://github.com/imallona/reclaim_analysis) (private).
 
 ## Contact
 
