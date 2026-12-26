@@ -1,15 +1,6 @@
-"""
-Unit tests for workflow/scripts/simulate_reads.py
-
-Tests pure functions that do not require real FASTA/GTF files.
-"""
-import gzip
-import io
-import os
+"""Unit tests for workflow/scripts/simulate_reads.py"""
 import random
-import textwrap
 
-import pytest
 
 import simulate_reads as sr
 

@@ -1,22 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Kallisto pseudoalignment for simulation pipelines.
-
-SmartSeq2: kallisto quant per cell (one run per cell FASTQ).
-Chromium:  kallisto bus with bustools sort and count.
-
-Both modes support {feature_set}: genes, repeats, genic_repeats, intergenic_repeats.
-
-Multimapper handling (chromium only, via bustools count flag):
-  unique : default --genecounts; UMIs assigned to multiple genes are
-           discarded. This was the historical default and is kept as
-           the back-compat behavior when no multimapper_modes are set.
-  em     : adds --em; bustools redistributes ambiguous UMIs via EM.
-SmartSeq2 mode runs unique-only (kallisto quant per cell, no bustools).
-
-Bulk RNA-seq uses a separate kallisto rule in modules/bulk_single.snmk or
-modules/bulk_paired.snmk. Chromium single-cell data uses kallisto_sc.snmk.
-"""
+"""Kallisto pseudoalignment for simulation pipelines"""
 
 import os.path as op
 

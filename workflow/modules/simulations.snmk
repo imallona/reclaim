@@ -1,10 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Simulation rules for SmartSeq2 and Chromium modes.
-Calls simulate_reads.py which streams FASTA chromosome by chromosome.
-Output FASTQs and ground_truth.tsv (with repeat family and class columns) land under
-  {base}/simulations/{technology}/
-"""
+"""Simulation rules for SmartSeq2 and Chromium modes"""
 
 import os.path as op
 

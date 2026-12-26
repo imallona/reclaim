@@ -1,42 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-smartseq2_tagcount: re-count a STARsolo-tagged SmartSeq2 BAM via
-sc_count_features.py. Mirror of starsolo_tagcount.snmk for the SmartSeq2
-technology, with two SmartSeq2-specific differences:
-
-1. UMI handling. SmartSeq2 has no real UMIs. The script is invoked with
-   --umi-dedup none, which keys each (cb, gid) bucket by a per-record
-   synthetic UB (qname, ref_start) so every BAM record contributes its
-   weight without any UMI-collapse. Paired-end BAMs are handled by
-   skipping is_read2 records inside sc_count_features.py so a fragment
-   is not double-counted across its two ends. No duplicate removal is
-   attempted: without a UMI the pipeline cannot distinguish technical
-   PCR duplicates from biologically real reads at the same coordinates.
-
-2. Whitelist source. STARsolo SmartSeq2 runs with --soloCellFilter None and
-   does not produce a filtered/barcodes.tsv. The cell list is the manifest
-   cell column, which STARsolo writes to Solo.out/Gene/raw/barcodes.tsv.
-   That file is used as the tagcount whitelist directly.
-
-The rule consumes the canonical genes-feature-set alignment as its BAM
-source so a single SmartSeq2 alignment per library serves all repeat
-feature_sets. STARsolo SmartSeq2 must be invoked with --outSAMattributes ... CB
-so each read carries its manifest cell-id (see starsolo.snmk).
-
-feature_set is constrained to repeats|genic_repeats|intergenic_repeats:
-at (genes, gene_id) STARsolo's own Solo.out/Gene/raw/ matrix is canonical
-and re-counting there would duplicate work.
-
-Reusable across pipeline_types. Expects from the including Snakefile:
-  _smartseq2_tagcount_sample_ids - list of {sample_id} values for the SmartSeq2 path
-                              (typically just ['smartseq2'])
-  starsolo_modes            - list of mm modes (unique, multi)
-  feature_sets              - list of feature_set names; only the repeat
-                              fsets in this list are expanded
-  gtf_for_feature_set       - function: wildcards -> GTF path
-  _smartseq2_tagcount_canonical_fs - feature_set name whose unique-mode BAM is
-                              used as the tagcount source (typically "genes")
-"""
+"""smartseq2_tagcount"""
 
 import os.path as op
 

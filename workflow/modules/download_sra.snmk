@@ -1,27 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-SRA download rules for bulk and single-cell data.
-
-Bulk (real_data.library_layout in config):
-
-  single  - one FASTQ per sample; R2 not produced.
-  paired  - two FASTQs per sample (R1 + R2).
-
-SC (real_data.technology in config):
-
-  smartseq2 - one FASTQ per cell; uses download_sra_bulk with library_layout: single.
-  chromium  - droplet 10x; R1 carries CB+UMI, R2 carries cDNA.
-              Handled by download_sra_sc (separate rule).
-
-SC (10x Chromium with --include-technical):
-  Downloads one SRR per rule invocation. fasterq-dump produces three files;
-  the CB+UMI and cDNA indices are configured in real_data.sc_cbumi_index and
-  real_data.sc_cdna_index (typically 2 and 3 for 10x Chromium v2/v3).
-
-GEO metadata:
-  Optional supplementary file download. Only requested when
-  dataset.metadata_url is set in the config.
-"""
+"""SRA download rules for bulk and single-cell data"""
 
 import os.path as op
 
@@ -34,13 +12,7 @@ _max_spots = int(config.get('real_data', {}).get('max_spots', 0))
 
 
 rule download_sra_bulk:
-    """Download one bulk SRR; produces R1 only for library_layout: single, R1+R2 for paired.
-
-    Outputs are flagged temp() so snakemake removes them once every downstream
-    rule that consumes them has run. fastqs are large, fully re-downloadable
-    from SRA, and only consumed by aligners; the BAMs and count matrices are
-    the deliverables worth keeping.
-    """
+    """Download one bulk SRR; produces R1 only for library_layout"""
     conda:
         op.join(workflow.basedir, 'envs', 'sratools.yaml')
     output:
@@ -82,13 +54,7 @@ rule download_sra_bulk:
 
 
 rule download_sra_sc:
-    """Download one SC SRR with --include-technical (CB+UMI and cDNA reads kept).
-
-    Outputs are flagged temp() so snakemake removes them once STARsolo and
-    every other consumer of the fastqs has finished for that library. The
-    fastqs are re-downloadable from SRA via the same SRR id; the BAMs and
-    count matrices are the long-lived deliverables.
-    """
+    """Download one SC SRR with --include-technical (CB+UMI and cDNA reads kept)"""
     wildcard_constraints:
         srr = r'[SED]RR[0-9]+',
     conda:

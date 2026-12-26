@@ -1,18 +1,5 @@
 #!/usr/bin/env python3
-"""
-Convert salmon alevin output (--dumpMtx) to the standard feature x cell TSV.
-Reads quants_mat.mtx.gz (sparse MTX), quants_mat_rows.txt (cells),
-quants_mat_cols.txt (features/loci).
-
-The MTX from alevin --dumpMtx is barcodes x genes (cells x features); it is
-transposed to features x cells before output.
-
-Supports granularity aggregation for repeat feature sets via --locus-map
-(4-col TSV: transcript_id, gene_id, family_id, class_id).  The feature IDs
-from alevin (quants_mat_cols.txt) are locus IDs (= gene_id column of locus_map);
-these are aggregated to the requested --granularity by summing counts.
-Strategy mirrors normalize_starsolo.py.
-"""
+"""Convert salmon alevin output (--dumpMtx) to the standard feature x cell TSV"""
 
 import argparse
 import os
@@ -23,10 +10,7 @@ import scipy.io
 
 
 def load_locus_to_group(locus_map_path, granularity):
-    """Return dict: locus_id (gene_id col) -> group_id at the requested granularity.
-
-    locus_map columns (no header): transcript_id, gene_id, family_id, class_id.
-    """
+    """Return dict"""
     col_idx = {'locus': 0, 'gene_id': 1, 'family_id': 2, 'class_id': 3}
     if granularity not in col_idx:
         sys.exit(f'Unknown granularity: {granularity}')

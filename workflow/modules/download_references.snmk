@@ -1,16 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Download reference files: genome FASTA, genes GTF, and RepeatMasker annotation.
-
-RepeatMasker annotation can be obtained two ways:
-  1. Direct download of rmsk.txt.gz from UCSC (default, no extra software needed).
-  2. MySQL query to the UCSC genome browser database, which allows per-chromosome
-     filtering without downloading the full table (~500 MB for hg38).
-
-Set reference.rmsk_source in config to "ucsc_flatfile" (default) or "ucsc_mysql".
-Assembly defaults to hg38 / GRCh38 Ensembl release 112.
-Override any URL via the reference.urls config block.
-"""
+"""Download reference files"""
 
 import os.path as op
 
@@ -117,11 +106,7 @@ elif rmsk_source == 'ucsc_mysql':
     ucsc_mysql_user = 'genome'
 
     rule fetch_rmsk_via_mysql:
-        """
-        Query UCSC MySQL server for rmsk records.
-        Requires mysql client on PATH (add bioconda::mysql-client to star.yaml if missing).
-        Filters to allowed chromosomes in the query to avoid downloading the full table.
-        """
+        """Query UCSC MySQL server for rmsk records"""
         output: temp(op.join(refs_dir, f'{assembly}_rmsk_raw.txt.gz'))
         params:
             host = ucsc_mysql_host,

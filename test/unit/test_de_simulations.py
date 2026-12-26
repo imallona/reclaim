@@ -1,11 +1,4 @@
-"""
-Pytest wrapper for the R-side unit tests of workflow/scripts/de_simulations.R.
-
-Skips when Rscript or any required Bioconductor package is missing so the
-suite still runs in CI environments without R installed. Locally, with the
-edger conda env active (or system-wide R + edgeR + RUVSeq + EDASeq available),
-this calls the simulator helpers end to end.
-"""
+"""Pytest wrapper for the R-side unit tests of workflow/scripts/de_simulations.R"""
 import os
 import shutil
 import subprocess

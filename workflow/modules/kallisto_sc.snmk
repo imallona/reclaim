@@ -1,19 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Kallisto|bustools quantification for 10x Chromium single-cell data.
-
-Expects these globals from the including Snakefile:
-  _sc_sample_ids, feature_sets, genome_tag,
-  srrs_for(sample_id), sample_cb_files(sample_id), sample_cdna_files(sample_id)
-
-Reads across lanes are interleaved as positional pairs for kallisto bus:
-  cb_lane1 cdna_lane1 cb_lane2 cdna_lane2 ...
-
-The kallisto bus -x geometry flag is built from the same real_data.cb_length
-and real_data.umi_length config fields that drive --soloCBlen / --soloUMIlen
-in starsolo_sc.snmk, so both aligners see a single source of truth for the
-read geometry. Format: BC:UMI:cDNA where each group is file_idx,start,stop.
-"""
+"""Kallisto|bustools quantification for 10x Chromium single-cell data"""
 
 import os.path as op
 

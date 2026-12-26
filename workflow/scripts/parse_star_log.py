@@ -1,23 +1,5 @@
 #!/usr/bin/env python3
-"""
-Parse one or more STAR Log.final.out files and emit a tidy TSV summary.
-
-Each input log path is expected to be at
-  <starsolo_base>/<sample_id>/<mode>_<feature_set>/Log.final.out
-so that sample_id, mode, and feature_set can be derived from the path.
-
-Output columns:
-  sample_id, multimapper_mode, feature_set, log_path,
-  n_input_reads, avg_input_length, avg_mapped_length,
-  uniquely_mapped_pct, multi_mapped_pct, too_many_loci_pct,
-  unmapped_too_short_pct, unmapped_other_pct,
-  mismatch_rate_pct, deletion_rate_pct, insertion_rate_pct,
-  deletion_avg_length, insertion_avg_length
-
-Percentages are kept in their reported scale (e.g. "5.32" not 0.0532).
-Missing fields become empty cells. Designed to be called once per run with a
-list of logs and aggregated by snakemake/R.
-"""
+"""Parse one or more STAR Log.final.out files and emit a tidy TSV summary"""
 
 import argparse
 import os
@@ -60,13 +42,7 @@ def parse_one(path):
 
 
 def derive_path_fields(log_path):
-    """Recover (sample_id, multimapper_mode, feature_set) from the log path.
-
-    Expected layout:
-      .../starsolo/<sample_id>/<mode>_<feature_set>/Log.final.out
-    Falls back to empty strings for non-matching layouts so callers can still
-    consume the row.
-    """
+    """Recover (sample_id, multimapper_mode, feature_set) from the log path"""
     parent = os.path.basename(os.path.dirname(log_path))
     grandparent = os.path.basename(
         os.path.dirname(os.path.dirname(log_path)))

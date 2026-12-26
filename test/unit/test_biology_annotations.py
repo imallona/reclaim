@@ -1,7 +1,6 @@
 """
 Unit tests for workflow/scripts/biology_annotations.py
 """
-import math
 
 import pytest
 

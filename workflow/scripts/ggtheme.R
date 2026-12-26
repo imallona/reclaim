@@ -36,11 +36,7 @@ theme_ng <- function(base_size = 8, base_family = "Helvetica") {
     )
 }
 
-## Compute figure dimensions so each panel is ~panel_mm wide (and tall, given
-## aspect.ratio = 1).  legend_mm is added once for the colour/fill legend.
-## strip_mm is added per row (for facet_grid row labels) and per col (col labels).
-## Returns a list with $w and $h in inches for use in knitr chunk options:
-##   ```{r fig.width = ng_fig_size(5, 2)$w, fig.height = ng_fig_size(5, 2)$h}
+## Compute figure dimensions so each panel is ~panel_mm wide (and tall, given aspect.ratio = 1)
 ng_fig_size <- function(ncol = 1, nrow = 1,
                         panel_mm  = 40,
                         legend_mm = 25,
@@ -77,10 +73,7 @@ save_ng <- function(plot, file, width_mm = 85, height_mm = 60) {
   invisible(plot)
 }
 
-## Centralised aligner_mode -> colour and granularity -> linetype dictionaries.
-## Pairs of modes for the same aligner share a hue family (RColorBrewer
-## "Paired"), so the eye groups by aligner first; the second mode gets the
-## darker shade.
+## Centralised aligner_mode -> colour and granularity -> linetype dictionaries
 aligner_mode_palette <- c(
   "alevin (noem)"     = "#A6CEE3",
   "alevin (unique)"   = "#1F78B4",

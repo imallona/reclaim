@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""
-Merge per-cell salmon quant.sf files into the standard feature x cell TSV.
-Uses NumReads column from quant.sf.
-Supports optional --t2g to aggregate transcript-level counts to a higher granularity.
-Target IDs may have '::chrom:start-end(strand)' suffixes which are stripped before t2g lookup.
-"""
+"""Merge per-cell salmon quant.sf files into the standard feature x cell TSV"""
 
 import argparse
 import os

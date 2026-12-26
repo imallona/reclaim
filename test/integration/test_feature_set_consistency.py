@@ -1,59 +1,5 @@
-"""
-Integration tests for evaluation consistency across feature sets.
-
-Background
-----------
-The pipeline evaluates each (feature_set x granularity x aligner) combination.
-An initially puzzling result was that genic_repeats and intergenic_repeats at
-gene_id granularity showed lower metrics than the full repeats set, even for a
-hypothetically perfect observer.
-
-Root cause (now fixed in evaluate.py)
---------------------------------------
-At gene_id granularity, load_ground_truth() previously aggregated ALL loci for
-a given gene_id (summing genic + intergenic copies), then filtered the already-
-aggregated dict by checking whether the gene_id appeared in the genic locus_map.
-
-For a gene_id like AluSz6 that has copies in BOTH genic and intergenic regions:
-
-  - genic locus_map contains AluSz6 (it has genic copies)
-  - OLD truth['c1']['AluSz6'] = 5 (genic) + 3 (intergenic) = 8   [inflated]
-  - observed from genic normalization = 5 (only genic copy)
-  - -> truth > observed -> degraded Pearson / RMSE, false-negative detections
-
-The fix moves locus_map loading to BEFORE load_ground_truth() and passes a
-valid_locus_ids set so filtering happens AT LOCUS LEVEL before any aggregation.
-
-Scenario used by these tests
------------------------------
-We construct a minimal ground truth with:
-  - genic_alu_1      -> AluSz6, Alu, SINE, count=5   (GENIC)
-  - intergenic_alu_1 -> AluSz6, Alu, SINE, count=3   (INTERGENIC - same gene_id!)
-  - genic_alu_2      -> AluSx,  Alu, SINE, count=7   (GENIC)
-  - intergenic_alu_2 -> AluSx,  Alu, SINE, count=6   (INTERGENIC - same gene_id!)
-  - genic_L1_1       -> L1PA2,  L1,  LINE, count=2   (GENIC)
-  - genic_mir_1      -> MIR,    MIR, SINE, count=4   (GENIC)
-  - genic_L2_1       -> L2,     L2,  LINE, count=3   (GENIC)
-  - intergenic_dna_1 -> TcMar,  TcMar, DNA, count=1  (INTERGENIC)
-  - [TcMar has a genic reference locus genic_tcmar_ref not expressed in
-     simulation, but present in the genic locus_map - this triggers the
-     false-negative detection failure in the old code.]
-
-Genic locus_map contains:
-  genic_alu_1, genic_alu_2, genic_L1_1, genic_mir_1, genic_L2_1, genic_tcmar_ref
-
-Intergenic locus_map contains:
-  intergenic_alu_1, intergenic_alu_2, intergenic_dna_1
-
-AluSz6 and AluSx appear in BOTH locus_maps (gene_id level).
-
-With the fix:
-  genic truth at gene_id: AluSz6=5, AluSx=7, L1PA2=2, MIR=4, L2=3, TcMar=0
-  genic observed at gene_id (from genic normalization): AluSz6=5, AluSx=7, L1PA2=2, MIR=4, L2=3
-  -> perfect match -> pearson=1.0, recall=1.0, precision=1.0
-"""
+"""Integration tests for evaluation consistency across feature sets"""
 import csv
-import math
 import os
 import subprocess
 import sys
@@ -209,12 +155,7 @@ def parse_float(v):
 # ---------------------------------------------------------------------------
 
 def test_gene_ids_overlap_between_genic_and_intergenic_locus_maps():
-    """
-    Documents the structural precondition for the bug:
-    AluSz6 and AluSx appear as gene_ids in BOTH genic and intergenic locus_maps.
-    This is expected in real data (repeat families span both contexts) and is
-    the reason why locus-level filtering before aggregation is necessary.
-    """
+    """Documents the structural precondition for the bug"""
     genic_gene_ids = {row[1] for row in GENIC_LOCUS_MAP}
     intergenic_gene_ids = {row[1] for row in INTERGENIC_LOCUS_MAP}
     shared = genic_gene_ids & intergenic_gene_ids
@@ -227,11 +168,7 @@ def test_gene_ids_overlap_between_genic_and_intergenic_locus_maps():
 
 
 def test_full_locus_map_partitions_at_locus_level_not_gene_id():
-    """
-    At locus level, genic and intergenic locus_maps are disjoint.
-    At gene_id level they overlap.  This is why the old post-aggregation
-    filter could not correctly separate the two subsets.
-    """
+    """At locus level, genic and intergenic locus_maps are disjoint"""
     genic_loci = {row[0] for row in GENIC_LOCUS_MAP}
     intergenic_loci = {row[0] for row in INTERGENIC_LOCUS_MAP}
     # Locus level: disjoint
@@ -247,10 +184,7 @@ def test_full_locus_map_partitions_at_locus_level_not_gene_id():
 # ---------------------------------------------------------------------------
 
 def test_full_repeats_gene_id_perfect_observer_gives_perfect_metrics(tmp_path):
-    """
-    Sanity baseline: if observed = truth for all repeats at gene_id level,
-    all accuracy metrics should be 1.0 / 0.0.
-    """
+    """Sanity baseline"""
     gt = write_ground_truth(tmp_path)
     lm = write_locus_map(tmp_path, 'full_locus_map.tsv', FULL_LOCUS_MAP)
     counts = write_count_matrix(tmp_path, 'full_counts.tsv', FULL_OBSERVED_GENE_ID)
@@ -266,11 +200,7 @@ def test_full_repeats_gene_id_perfect_observer_gives_perfect_metrics(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_genic_repeats_locus_granularity_perfect_observer(tmp_path):
-    """
-    At locus level, a perfect genic observer should give perfect metrics.
-    No cross-partition contamination is possible at locus level because
-    locus IDs are unique per repeat instance.
-    """
+    """At locus level, a perfect genic observer should give perfect metrics"""
     gt = write_ground_truth(tmp_path)
     lm = write_locus_map(tmp_path, 'genic_locus_map.tsv', GENIC_LOCUS_MAP)
     counts = write_count_matrix(tmp_path, 'genic_locus_counts.tsv', GENIC_OBSERVED_LOCUS)
@@ -281,26 +211,9 @@ def test_genic_repeats_locus_granularity_perfect_observer(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Test 4 (THE KEY TEST): Genic repeats, gene_id - perfect genic observer
-#          should now give perfect metrics after the fix
-# ---------------------------------------------------------------------------
 
 def test_genic_repeats_gene_id_perfect_genic_observer_gives_perfect_metrics(tmp_path):
-    """
-    Core regression test for the locus-level filtering fix.
-
-    With the OLD code (post-aggregation filter):
-      - truth['cell_001']['AluSz6'] = 5 + 3 = 8  (sums ALL AluSz6 loci)
-      - observed['cell_001']['AluSz6'] = 5  (only genic loci)
-      - -> truth > observed -> degraded pearson, false-negative for TcMar
-
-    With the FIXED code (locus-level filter BEFORE aggregation):
-      - only genic loci contribute to truth
-      - truth['cell_001']['AluSz6'] = 5, truth['cell_001']['AluSx'] = 7
-      - TcMar: its intergenic count is excluded; genic_tcmar_ref is not expressed
-        -> TcMar absent from both truth and observed -> no false negative
-      - observed matches truth exactly -> all metrics = 1.0
-    """
+    """Core regression test for the locus-level filtering fix"""
     gt = write_ground_truth(tmp_path)
     lm = write_locus_map(tmp_path, 'genic_locus_map.tsv', GENIC_LOCUS_MAP)
     counts = write_count_matrix(tmp_path, 'genic_gene_id_counts.tsv', GENIC_OBSERVED_GENE_ID)
@@ -325,12 +238,7 @@ def test_genic_repeats_gene_id_perfect_genic_observer_gives_perfect_metrics(tmp_
 # ---------------------------------------------------------------------------
 
 def test_intergenic_repeats_gene_id_perfect_intergenic_observer_gives_perfect_metrics(tmp_path):
-    """
-    Mirror of test 4 for the intergenic subset.
-
-    After the fix, intergenic truth for AluSz6 = 3 (only intergenic_alu_1),
-    not 8 (which would include genic_alu_1).
-    """
+    """Mirror of test 4 for the intergenic subset"""
     gt = write_ground_truth(tmp_path)
     lm = write_locus_map(tmp_path, 'intergenic_locus_map.tsv', INTERGENIC_LOCUS_MAP)
     counts = write_count_matrix(
@@ -345,21 +253,9 @@ def test_intergenic_repeats_gene_id_perfect_intergenic_observer_gives_perfect_me
 
 
 # ---------------------------------------------------------------------------
-# Test 6: Genic + intergenic metrics should not be lower than full-set metrics
-#          for a perfect full observer (monotonicity property)
-# ---------------------------------------------------------------------------
 
 def test_subset_metrics_not_lower_than_full_for_perfect_observer(tmp_path):
-    """
-    Metamorphic property: if an aligner perfectly recovers ALL repeats,
-    evaluating a clean subset should not give LOWER metrics than the full set.
-
-    We use a perfect full observer and check that both genic and intergenic
-    sub-evaluations also give perfect metrics (1.0).
-
-    This test would have failed before the fix because the inflated truth
-    counts caused pearson < 1.0 even for a perfect observer.
-    """
+    """Metamorphic property"""
     gt = write_ground_truth(tmp_path)
 
     # Full repeats evaluation

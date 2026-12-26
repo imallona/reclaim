@@ -34,10 +34,6 @@ simulation_chromium:
 	$(SM) --configfile configs/simulation_chromium.yaml
 
 # -----------------------------------------------------------------------
-# noise sweep - SmartSeq2
-# note: genome refs are reused from the base simulation_smartseq2 run;
-#       alignment indices are shared via results/shared/ (never rebuilt)
-# -----------------------------------------------------------------------
 
 noise_smartseq2_0pct:
 	$(SM) --configfile configs/simulation_smartseq2_noise_0pct.yaml
@@ -71,10 +67,6 @@ noise_chromium_10pct:
 
 noise_chromium: noise_chromium_0pct noise_chromium_1pct noise_chromium_5pct noise_chromium_10pct
 
-# -----------------------------------------------------------------------
-# noise sweep reports
-# file targets: only (re)rendered when the HTML does not yet exist;
-# use  make -B report_noise_smartseq2  to force a re-render
 # -----------------------------------------------------------------------
 
 $(NOISE_REPORT_SS2):

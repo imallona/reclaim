@@ -1,8 +1,4 @@
-"""
-Shared pytest configuration and path setup.
-
-Adds workflow/scripts to sys.path so unit tests can import scripts directly.
-"""
+"""Shared pytest configuration and path setup"""
 import sys
 import os
 

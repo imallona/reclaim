@@ -1,7 +1,6 @@
 """
 Unit tests for workflow/scripts/parse_gtf_t2g.py
 """
-import pytest
 
 import parse_gtf_t2g as t2g
 

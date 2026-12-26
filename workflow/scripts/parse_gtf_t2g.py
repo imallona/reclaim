@@ -1,21 +1,5 @@
 #!/usr/bin/env python3
-"""
-Parse a GTF file and write a TSV mapping transcript_id to one or more
-attribute values.
-
-Usage examples
---------------
-# 2-column t2g (genes GTF):
-  parse_gtf_t2g.py --gtf genes.gtf --output genes_t2g.tsv --values gene_id
-
-# 4-column locus_map (repeats GTF):
-  parse_gtf_t2g.py --gtf repeats.gtf --output locus_map.tsv \
-      --values gene_id family_id class_id
-
-Works with any GTF that has transcript_id in the attribute field (column 9,
-1-based).  Handles both Ensembl gene GTFs (gene_id / transcript_id) and
-RepeatMasker-derived GTFs (transcript_id / gene_id / family_id / class_id).
-"""
+"""Parse a GTF file and write a TSV mapping transcript_id to one or more attribute values"""
 import argparse
 
 

@@ -1,16 +1,8 @@
-"""
-Unit tests for workflow/scripts/evaluate.py
-
-Covers ~80% of the pure-function logic: metric computations, data loading,
-and the vector-alignment helpers. Does not require any external bioinformatics
-tools - only scipy (already in the evaluation conda env).
-"""
+"""Unit tests for workflow/scripts/evaluate.py"""
 import csv
-import io
 import math
 import os
 import sys
-import textwrap
 
 import pytest
 
@@ -40,10 +32,7 @@ def make_ground_truth(tmp_path, rows):
 
 
 def make_count_matrix(tmp_path, feature_cell_dict, cell_ids):
-    """
-    Write a feature x cell TSV.
-    feature_cell_dict: {feature_id: {cell_id: count}}
-    """
+    """Write a feature x cell TSV"""
     p = tmp_path / 'counts.tsv'
     features = sorted(feature_cell_dict)
     with open(p, 'w') as fh:
@@ -55,10 +44,7 @@ def make_count_matrix(tmp_path, feature_cell_dict, cell_ids):
 
 
 def make_locus_map(tmp_path, rows):
-    """
-    Write a locus_map TSV (no header):
-    transcript_id  gene_id  family_id  class_id
-    """
+    """Write a locus_map TSV (no header)"""
     p = tmp_path / 'locus_map.tsv'
     with open(p, 'w') as fh:
         for row in rows:
@@ -282,11 +268,7 @@ def test_load_ground_truth_class_id_granularity(tmp_path):
 
 
 def test_load_ground_truth_valid_locus_ids_filters_before_aggregation(tmp_path):
-    """
-    With valid_locus_ids = {AluSz6_dup1 only}, AluSz6 gene_id should
-    total 5, not 8 (excludes AluSz6_dup2 which is not in valid set).
-    This exercises the core fix for the genic/intergenic partitioning bug.
-    """
+    """With valid_locus_ids = {AluSz6_dup1 only}, AluSz6 gene_id should total 5"""
     p = make_ground_truth(tmp_path, GT_ROWS)
     truth, _ = ev.load_ground_truth(
         str(p), granularity='gene_id',
@@ -478,7 +460,6 @@ def _write_counts(path):
 
 
 def test_evaluate_main_creates_output_files(tmp_path, monkeypatch):
-    import sys
     gt     = tmp_path / 'gt.tsv'
     counts = tmp_path / 'counts.tsv'
     _write_gt(gt)
@@ -498,7 +479,6 @@ def test_evaluate_main_creates_output_files(tmp_path, monkeypatch):
 
 
 def test_evaluate_main_global_metrics_content(tmp_path, monkeypatch):
-    import sys
     gt     = tmp_path / 'gt.tsv'
     counts = tmp_path / 'counts.tsv'
     _write_gt(gt)
@@ -524,7 +504,6 @@ def test_evaluate_main_global_metrics_content(tmp_path, monkeypatch):
 
 
 def test_evaluate_main_with_locus_map(tmp_path, monkeypatch):
-    import sys
     gt     = tmp_path / 'gt.tsv'
     counts = tmp_path / 'counts.tsv'
     lm     = tmp_path / 'locus_map.tsv'
@@ -545,7 +524,6 @@ def test_evaluate_main_with_locus_map(tmp_path, monkeypatch):
 
 
 def test_evaluate_main_with_benchmark(tmp_path, monkeypatch):
-    import sys
     gt     = tmp_path / 'gt.tsv'
     counts = tmp_path / 'counts.tsv'
     bench  = tmp_path / 'bench.txt'

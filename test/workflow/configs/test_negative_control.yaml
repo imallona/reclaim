@@ -1,9 +1,4 @@
-# Config for the negative-control test workflow.
-# Reuses the same reference files as simulation_smartseq2.yaml but:
-#   - simulation uses the GENE GTF (not repeat GTF) via Snakefile_test rules
-#   - only STARsolo is run (fastest aligner for the check)
-#   - only a small number of cells (5) to keep runtime low
-#   - testing.negative_control_max_recall sets the recall threshold
+# Config for the negative-control test workflow
 
 base: "../results/test_negative_control"
 indices_base: "../results/shared"

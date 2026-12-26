@@ -1,11 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Parse STAR Log.final.out files into one TSV.
-
-The starsolo rule does not declare Log.final.out as an output, so the rule
-takes BAM paths as input (declared) and reads Log.final.out from the same
-directory. The caller sets _starsolo_log_summary_inputs before include.
-"""
+"""Parse STAR Log.final.out files into one TSV"""
 
 import os.path as op
 

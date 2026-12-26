@@ -1,16 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Evaluation rules: compare aligner outputs against simulation ground truth.
-Evaluated combinations:
-  - All repeat feature_sets (repeats, genic_repeats, intergenic_repeats)
-  - All granularities (gene_id, family_id, class_id)
-  - All multimapper_modes applicable per aligner
-The genes feature_set is excluded from evaluation because the simulation
-generates reads from repeats only (no gene-level ground truth).
-The locus_map for each feature_set is passed to evaluate.py both to expand
-the feature universe (specificity) and to restrict ground truth to the
-feature_set's loci (correct FN calculation for genic/intergenic subsets).
-"""
+"""Evaluation rules"""
 import os.path as op
 active_aligners = config.get('aligners', [])
 sim_technology = config.get('simulation', {}).get('technology', 'smartseq2')

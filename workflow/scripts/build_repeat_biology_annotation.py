@@ -1,29 +1,5 @@
 #!/usr/bin/env python3
-"""
-Build per-subfamily biology annotation TSV for repeat loci.
-
-For each RepeatMasker subfamily (gene_id == repName), aggregate across its loci:
-  - n_loci, median milliDiv
-  - family_age from subfamily name (classify_family_age)
-  - family_age from median milliDiv (classify_family_age_from_divergence)
-  - strand composition against overlapping gene annotation:
-    frac_sense_gene, frac_antisense_gene, frac_both, frac_intergenic
-    plus a dominant strand_vs_gene label ("sense" / "antisense" / "both" /
-    "intergenic") taken from the most frequent per-locus class
-  - frac_downstream_a_run: fraction of loci whose downstream genomic region
-    (in mRNA-sense orientation) contains an A-run at least a_run_min_length long
-
-Inputs:
-  --rmsk           UCSC rmsk.txt.gz flatfile (needed for milliDiv)
-  --genes-gtf      Decompressed genes GTF, chr-stripped (Ensembl layout)
-  --genome-fasta   Decompressed genome FASTA, chr-stripped (Ensembl layout)
-  --output         TSV output path
-
-Pure classification logic lives in biology_annotations.py; this script only
-does I/O orchestration (FASTA random access, merged gene-interval lookup,
-per-subfamily aggregation). All helpers are stdlib-only so no new conda
-dependency is introduced.
-"""
+"""Build per-subfamily biology annotation TSV for repeat loci"""
 
 import argparse
 import bisect
@@ -45,11 +21,7 @@ def normalize_chrom(name):
 
 
 def build_fasta_index(path):
-    """Return dict chrom -> (length, seq_start_byte, line_bases, line_width).
-
-    Assumes each sequence has a consistent line width (except the final line),
-    matching standard Ensembl/UCSC FASTA conventions.
-    """
+    """Return dict chrom -> (length, seq_start_byte, line_bases, line_width)"""
     index = {}
     current = None
     seq_start = 0
@@ -83,11 +55,7 @@ def build_fasta_index(path):
 
 
 class FastaRandomAccess:
-    """Random access into a plain FASTA using an in-memory index.
-
-    Coordinates are 0-based half-open. Out-of-range queries return '' rather
-    than raising, so the caller can treat unknown chromosomes as no-hit.
-    """
+    """Random access into a plain FASTA using an in-memory index"""
 
     def __init__(self, path, index=None):
         self.path = path
@@ -129,11 +97,7 @@ def reverse_complement(seq):
 
 
 def downstream_sequence(fasta, chrom, start, end, strand, length):
-    """Return the genomic region downstream of a repeat in mRNA-sense orientation.
-
-    Plus-strand repeat: [end, end + length).
-    Minus-strand repeat: reverse complement of [start - length, start).
-    """
+    """Return the genomic region downstream of a repeat in mRNA-sense orientation"""
     if strand == '+':
         return fasta.fetch(chrom, end, end + length)
     flank = fasta.fetch(chrom, max(start - length, 0), start)
@@ -141,12 +105,7 @@ def downstream_sequence(fasta, chrom, start, end, strand, length):
 
 
 class GeneIntervals:
-    """Merged sorted gene intervals keyed by (chrom, strand) for overlap queries.
-
-    Feed with add(chrom, start, end, strand), then call finalize() once to
-    merge and sort per key. any_overlap(chrom, start, end, strand) returns a
-    bool in O(log n).
-    """
+    """Merged sorted gene intervals keyed by (chrom, strand) for overlap queries"""
 
     def __init__(self):
         self._raw = defaultdict(list)

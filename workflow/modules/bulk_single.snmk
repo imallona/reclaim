@@ -1,19 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Alignment and quantification for single-end bulk RNA-seq.
-
-This module expects config['real_data']['samples'] to be a dict mapping
-sample_id to a dict with an R1 key holding the FASTQ path.
-
-Three aligners are supported. Plain STAR aligns each sample independently
-(no STARsolo), and featureCounts counts reads against the requested GTF.
-Kallisto runs quant with --single (requires fragment-length and sd estimates).
-Salmon runs quant with --unmatedReads.
-
-All three produce output at
-    counts/{aligner}_{feature_set}_{granularity}_unique.tsv
-which is the same naming convention used by the rest of the pipeline.
-"""
+"""Alignment and quantification for single-end bulk RNA-seq"""
 
 import os.path as op
 

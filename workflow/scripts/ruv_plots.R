@@ -41,14 +41,7 @@ ruv_top_table <- function(tt, n = 30, fdr_cutoff = 0.05) {
   invisible(top)
 }
 
-## Scatter of a library-level QC metric (e.g. mismatch rate) per perturbation.
-## One point per (perturbation, library) pair, with a median crossbar per
-## perturbation. The metric is library-level, so differences across
-## perturbations reflect which libraries each one drew cells from rather than
-## per-perturbation alignment quality. Use as a batch-confound check.
-##
-## Required columns in `df`: pert_id, value. Optional: n_cells (sets point
-## size). Override the y-axis title via `value_label`.
+## Scatter of a library-level QC metric (e.g
 perturbation_qc_scatter <- function(df,
                                     value_label = "library mismatch rate, %",
                                     title_tag = NULL,
@@ -84,10 +77,7 @@ perturbation_qc_scatter <- function(df,
   p
 }
 
-## Per-perturbation logFC distribution as a horizontal boxplot per perturbation.
-## `df` needs pert_id and logFC. `facet_col` (optional) facets by
-## polyA-competence or any other stratifier. Use above the per-perturbation
-## volcano stack.
+## Per-perturbation logFC distribution as a horizontal boxplot per perturbation
 class_logfc_box <- function(df,
                             facet_col = NULL,
                             title_tag = NULL,

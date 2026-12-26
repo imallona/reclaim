@@ -1,20 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Generic report rendering rule.
-
-The config report: section must contain:
-  script  - path to Rmd relative to workflow.basedir
-  conda   - path to conda env yaml relative to workflow.basedir
-  output  - HTML filename relative to config base
-  outdir  - RDS output directory relative to config base (default: report_rds)
-  params  - list of param keys to pass to the Rmd (subset of known keys below)
-
-Known resolvable param keys:
-  cells_to_perturbation (resolved from config.report.cells_to_perturbation)
-  counts_dir, report_outdir, starsolo_base, starsolo_tagcount_base,
-  kallisto_base, indices_base, metadata, sample_metadata, feature_sets,
-  starsolo_modes, sc_count_mode, starsolo_log_summary, per_cell_mismatch
-"""
+"""Generic report rendering rule"""
 
 import os.path as op
 

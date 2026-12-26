@@ -1,12 +1,8 @@
 """
 Unit tests for count_starsolo_locus.py pure functions and mocked subprocess paths.
 """
-import os
-import sys
-import textwrap
 from unittest.mock import MagicMock, patch
 
-import pytest
 
 import count_starsolo_locus as csl
 

@@ -1,47 +1,4 @@
-"""
-Unit tests for workflow/scripts/sc_count_features.py.
-
-This script is the alternative repeat-counting path: a side counter that
-re-counts a STARsolo-tagged BAM against a feature GTF using the cell
-barcode whitelist from STARsolo's gene-counting pass. It will eventually
-replace the per-feature_set STARsolo runs, so its correctness is
-load-bearing for the paper. The tests below exercise:
-
-  GTF parsing
-    - gene_id, family_id, class_id extraction
-    - level selection: gene > transcript > exon (intron-inclusive)
-    - exon-only repeat GTFs fall back cleanly
-
-  Read assignment
-    - exonic read counts toward the gene
-    - intronic read counts when GTF has gene-level entries (GeneFull-style)
-    - intronic read does NOT count when GTF has only exon entries
-    - read overlapping two distinct gene_ids → discarded (ambiguous)
-    - read off any feature → discarded
-    - unmapped/secondary/supplementary records → ignored
-
-  Cell barcode and UMI logic
-    - missing CB tag → skipped, no contribution
-    - missing UB tag → skipped, no contribution
-    - off-whitelist CB → skipped
-    - duplicate UMIs for the same (CB, gene_id) collapse to one count
-    - same UMI appearing for two different (CB, gene_id) pairs counts in
-      both (they are independent dedup spaces)
-
-  Multimapper handling
-    - --multimapper unique: NH > 1 reads dropped
-    - --multimapper multi : NH > 1 reads kept (counted with their UB)
-
-  Granularity rollup
-    - family_id and class_id sums match per-gene counts
-    - rollup is post-UMI-dedup (sum of len(set) values)
-
-  Output integrity
-    - Matrix Market header is well-formed
-    - non-zero entries match the expected dictionary
-    - barcodes.tsv preserves whitelist order
-    - features.tsv lists only features with at least one count
-"""
+"""Unit tests for workflow/scripts/sc_count_features.py"""
 
 import os
 import sys
@@ -56,11 +13,7 @@ import sc_count_features as scf  # noqa: E402  (after path setup in conftest)
 
 # Helper to write a small GTF with gene/exon entries.
 def _write_gtf(path, records):
-    """Write GTF lines from a list of dicts.
-
-    Each record: {chrom, type, start, end, strand, gene_id, family_id?, class_id?}
-    Coordinates are 1-based inclusive (GTF convention).
-    """
+    """Write GTF lines from a list of dicts"""
     with open(path, 'w') as fh:
         for r in records:
             attrs = [f'gene_id "{r["gene_id"]}"',
@@ -79,11 +32,7 @@ def _write_gtf(path, records):
 
 # Helper to write a BAM with CB/UB-tagged reads on a single chromosome.
 def _write_bam(path, references, reads):
-    """Write a sorted+indexed BAM.
-
-    references: list of (name, length) tuples
-    reads: list of dicts {chrom, pos (0-based), seq, cb?, ub?, nh?, flag?}
-    """
+    """Write a sorted+indexed BAM"""
     header = {'HD': {'VN': '1.6', 'SO': 'coordinate'},
               'SQ': [{'LN': L, 'SN': N} for N, L in references]}
     chrom_index = {N: i for i, (N, _) in enumerate(references)}
@@ -520,10 +469,7 @@ def test_end_to_end_outputs(tmp_path, repeat_gtf, whitelist_path, monkeypatch):
     assert cls_entries[(cls_index['SINE'], 2)] == 1
 
 
-# --umi-dedup none semantics: SmartSeq2 path with no real UMIs.
-# Reads are keyed by a synthetic (qname, ref_start), so every record
-# contributes its weight regardless of whether a UB tag is present or
-# whether multiple reads share the same UB.
+# --umi-dedup none semantics: SmartSeq2 path with no real UMIs
 
 
 def test_dedup_none_counts_every_read(tmp_path, repeat_gtf, whitelist_path):
@@ -632,10 +578,7 @@ def test_paired_bam_skips_read2_to_avoid_fragment_double_count(
     keeps them distinct and the fragment is counted twice. Skipping R2
     when is_paired is set collapses the pair to one count."""
     bam = str(tmp_path / 'r.bam')
-    # Two fragments on L1HS, each as a R1 + R2 pair. Both reads of each
-    # fragment carry is_paired (flag bit 1) and is_read1 (flag bit 64) /
-    # is_read2 (flag bit 128). We only need the flag bits set; the BAM
-    # writer doesn't validate mate fields.
+    # Two fragments on L1HS, each as a R1 + R2 pair
     F1, F2 = 0x1 | 0x40, 0x1 | 0x80   # paired + read1, paired + read2
     _write_bam(bam, [('chr1', 1000), ('chr2', 1000)], [
         # Fragment 1, R1 and R2.

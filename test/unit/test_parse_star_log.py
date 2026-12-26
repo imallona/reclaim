@@ -1,19 +1,6 @@
-"""
-Unit tests for workflow/scripts/parse_star_log.py.
-
-The parser scans STAR Log.final.out files and emits a tidy TSV with mapping
-rate, mismatch rate, deletion/insertion rates, and read counts. The tests
-here cover:
-
-  - key:value extraction and column mapping
-  - percent-suffix stripping
-  - sample_id / multimapper_mode / feature_set inference from the log path
-  - missing keys produce empty cells (no crash, no garbage)
-  - end-to-end main() emits a TSV with the correct schema
-"""
+"""Unit tests for workflow/scripts/parse_star_log.py"""
 
 import csv
-import os
 import sys
 
 import pytest

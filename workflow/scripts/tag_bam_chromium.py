@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""
-Add CB (cell barcode) and UB (UMI) tags to a BAM by matching read names to R1 FASTQ.
-
-R1 layout: <barcode><umi> (no adapter).  The barcode and UMI lengths are given
-via --cb-length and --umi-length.
-"""
+"""Add CB (cell barcode) and UB (UMI) tags to a BAM by matching read names to R1 FASTQ"""
 
 import argparse
 import gzip

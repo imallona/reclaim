@@ -1,11 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Noise sweep report rendering.
-
-Requires in config:
-  report.eval_dirs  - comma-separated list of evaluation directories
-  report.output     - absolute path for the HTML output file
-"""
+"""Noise sweep report rendering"""
 
 import os.path as op
 

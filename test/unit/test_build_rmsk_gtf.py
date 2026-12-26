@@ -2,9 +2,7 @@
 Unit tests for workflow/scripts/build_rmsk_gtf.py
 """
 import gzip
-import os
 
-import pytest
 
 import build_rmsk_gtf as rmsk
 

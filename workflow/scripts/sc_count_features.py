@@ -1,95 +1,5 @@
 #!/usr/bin/env python3
-"""
-Single-cell feature counter for STARsolo-tagged BAMs.
-
-Counts reads from a STARsolo BAM against a feature GTF, with cell-barcode
-whitelist filtering and UMI deduplication. Output mirrors STARsolo's
-Solo.out/Gene/raw/ layout (matrix.mtx + features.tsv + barcodes.tsv).
-
-Why this script:
-  - STARsolo has no native re-count-from-BAM mode. To count a different
-    feature_set against a gene-aligned BAM, you either re-align (expensive)
-    or use a side counter.
-  - Cell whitelist matters: STARsolo's "raw" matrix has one column per CB
-    seen during alignment (millions, mostly noise). Restricting to the
-    genes-pass barcodes.tsv keeps the matrix small and meaningful.
-  - featureCounts is the obvious alternative but loads alignments into
-    memory; this script streams the BAM and keeps memory bounded by the
-    UMI dedup state (typically <1 GB per library).
-
-Indexing strategy (intron-inclusive, like STARsolo --soloFeatures GeneFull):
-  - If the GTF has `gene` records, those are indexed (one interval per
-    gene spanning the entire transcript including introns; reads in
-    introns count toward the gene).
-  - Else if `transcript` records exist, those are indexed.
-  - Else `exon` records (the repeat GTFs use exon-only with one exon per
-    repeat locus; the entire repeat span is then covered by definition).
-  This is more inclusive than STARsolo's default --soloFeatures Gene
-  (which only counts exonic reads) and matches GeneFull semantics.
-
-Assignment policy:
-  - A read counts toward gene_id G iff its alignment overlaps exactly one
-    GTF gene's indexed interval. Multi-feature overlap → discarded.
-  - Reads without CB or UB tags are skipped.
-  - Reads whose CB is not in the whitelist are skipped.
-
-Multimapper handling (--multimapper):
-  - unique : skip reads with NH > 1. Matches STARsolo's `Unique` setting
-             exactly; pysam-unique and STARsolo-Unique counts on the same
-             BAM and same dedup setting must agree.
-  - multi  : include NH > 1 reads with weight 1/NH per alignment record.
-             A multimapper read with NH=3 contributes 1/3 to each of its
-             three feature assignments. This is non-iterative and
-             linear-cost, unlike STARsolo's --soloMultiMappers EM which
-             iterates a redistribution step. Numerical differences from
-             EM are systematic: EM concentrates weight on genes with
-             stronger unique-mapper support, while 1/NH spreads it
-             uniformly across the candidate loci. For repeat-family
-             quantification, where multimappers usually come from
-             uniformly-mappable young subfamilies, the 1/NH uniform spread
-             is the more conservative and arguably more honest choice.
-
-             Known limitation: when a multimapper has more than one
-             alternative falling in the same gene (e.g., two paralog
-             positions of the same family), the implementation stores
-             the max weight per (CB, gene, UMI) instead of summing
-             positions. The molecule then contributes only 1/NH to that
-             gene rather than k/NH (k = # alternatives in that gene).
-             Sum across genes is therefore <= 1 for multimappers with
-             intra-gene collisions, vs STARsolo's EM which would credit
-             the gene proportionally to its alternative density. The
-             simulation benchmark quantifies this bias against ground
-             truth.
-
-UMI deduplication (--umi-dedup):
-  - 1mm_all    (default): collapse UMIs within Hamming distance 1 of each
-                          other via union-find on the per-(CB, gene_id)
-                          UMI graph. Matches STARsolo's default
-                          --soloUMIdedup 1MM_All.
-  - exact               : count distinct UB strings. Faster but
-                          systematically over-counts unique molecules
-                          because sequencing errors create spurious UMIs.
-                          Use only for testing/debugging.
-
-Granularity outputs:
-  When the GTF carries family_id and/or class_id attributes (the repeat
-  GTFs do; Ensembl genes do not), the script also writes per-granularity
-  matrices side-by-side. Family/class counts are the post-UMI-dedup sum
-  of their member gene_ids — equivalent to the rollup performed by
-  granularity_rollup.R but produced in one pass.
-
-Parallelism:
-  - One worker per BAM contig. Each worker opens its own pysam handle
-    (pysam handles are not fork-safe), processes one contig, and returns
-    its local dict {(cb_idx, gene_id) -> set(UMIs)}. The main process
-    merges per-key sets.
-
-Output layout:
-  <out_dir>/Solo.out/Gene/raw/{matrix.mtx|UniqueAndMult-EM.mtx,
-                               features.tsv, barcodes.tsv}      gene_id
-  <out_dir>/Solo.out/Gene_family_id/raw/...                     family_id
-  <out_dir>/Solo.out/Gene_class_id/raw/...                      class_id
-"""
+"""Single-cell feature counter for STARsolo-tagged BAMs"""
 
 import argparse
 import gzip
@@ -116,16 +26,7 @@ def parse_attribute(attrs, key):
 
 
 def parse_gtf(gtf_path):
-    """Return (intervals_by_chrom, gene_to_family, gene_to_class, level).
-
-    intervals_by_chrom: {chrom: list[(start, end, gene_id)]}, indexed at the
-        broadest level present in the GTF: gene > transcript > exon.
-    gene_to_family, gene_to_class: {gene_id: label} (empty when absent).
-    level: which feature_type was chosen ('gene', 'transcript', or 'exon').
-
-    Indexing at the gene level includes introns; a read in any intron of
-    gene G counts toward G as long as no other gene's interval overlaps.
-    """
+    """Return (intervals_by_chrom, gene_to_family, gene_to_class, level)"""
     by_type = {'gene': defaultdict(list),
                'transcript': defaultdict(list),
                'exon': defaultdict(list)}
@@ -218,20 +119,7 @@ _AMBIGUOUS = object()
 
 
 def _gene_id_for_read(chrom, blocks):
-    """Resolve the gene_id for an alignment given its aligned blocks.
-
-    `blocks` is the list of (start, end) tuples returned by
-    pysam.AlignedSegment.get_blocks(): one entry per CIGAR M/=/X run, with
-    skipped intronic regions (CIGAR N) NOT included. We union overlaps
-    across blocks so a spliced read counts toward the gene if every aligned
-    block sits inside (or touches) that gene's interval — and any overlap
-    with a second gene's interval makes the read ambiguous.
-
-    Returns:
-      gene_id (str)   -- exactly one gene_id overlaps any block
-      _NO_OVERLAP     -- chrom not in the tree, or no block touches any feature
-      _AMBIGUOUS      -- two or more distinct gene_ids overlap aligned blocks
-    """
+    """Resolve the gene_id for an alignment given its aligned blocks"""
     tree = _WORKER_TREE.get(chrom)
     if tree is None:
         return _NO_OVERLAP
@@ -247,15 +135,7 @@ def _gene_id_for_read(chrom, blocks):
 
 
 def _process_contig(chrom):
-    """Walk reads on one contig and return per-key UMI weights.
-
-    Per-(cb_idx, gene_id) state is dict[umi -> total weight], where weight
-    is 1.0 for unique-mappers and 1.0/NH for multi-mappers (when
-    --multimapper multi). When the same UMI is observed in multiple
-    records for the same (cb, gene_id), we keep the maximum weight: a
-    UMI seen as a unique-mapper trumps the same UMI seen as a multi-mapper
-    on a sibling alignment record.
-    """
+    """Walk reads on one contig and return per-key UMI weights"""
     counts = defaultdict(dict)
     n_total = n_kept = n_no_cb = n_no_ub = n_off_wl = 0
     n_no_feature = n_ambiguous = n_multi_skipped = 0
@@ -273,9 +153,6 @@ def _process_contig(chrom):
         if r.is_paired and r.is_read2:
             continue
         # STAR emits multimappers as one primary + (NH-1) secondary records,
-        # all sharing the same UB. unique mode keeps only the primary;
-        # multi mode keeps every locus so the per-record 1/NH weights sum
-        # toward 1.0 across the molecule's reference loci.
         if r.is_secondary and mm == 'unique':
             continue
         try:
@@ -288,11 +165,7 @@ def _process_contig(chrom):
             n_off_wl += 1
             continue
         if _WORKER_UMI_DEDUP == 'none':
-            # No real UMI: use a per-record synthetic key so each BAM record
-            # is distinct in the (cb, gid) bucket. (qname, ref_start) is
-            # unique per record because different reads have distinct qnames,
-            # while primary + secondary records of the same multi-mapper
-            # share qname but sit at different ref_start.
+            # No real UMI: use a per-record synthetic key so each BAM record is distinct in the (cb, gid) bucket
             ub = (r.query_name, r.reference_start)
         else:
             try:
@@ -309,10 +182,6 @@ def _process_contig(chrom):
             n_no_feature += 1
             continue
         # get_blocks() excludes CIGAR-N gaps (introns) so a spliced read
-        # only counts as overlapping features its exonic blocks actually
-        # cover. Falls back to the full span when get_blocks() returns
-        # nothing (e.g. soft-clipped-only alignments, which shouldn't
-        # arise but defended against).
         blocks = r.get_blocks() or [(r.reference_start, r.reference_end)]
         gid = _gene_id_for_read(chrom, blocks)
         if gid is _NO_OVERLAP:
@@ -369,14 +238,7 @@ def dedup_exact(umi_weights):
 
 
 def dedup_1mm_all(umi_weights):
-    """Collapse UMIs within Hamming distance 1 via union-find. The deduped
-    count is the sum of max-weight per connected component, mirroring
-    STARsolo's 1MM_All semantics where one count is attributed to each
-    component (the parent UMI's weight is conserved).
-
-    For unique-mode (all weights = 1.0), this returns the integer number
-    of components, matching STARsolo's default.
-    """
+    """Collapse UMIs within Hamming distance 1 via union-find"""
     umis = list(umi_weights.keys())
     n = len(umis)
     if n == 0:
@@ -406,16 +268,7 @@ def dedup_1mm_all(umi_weights):
 
 
 def dedup_none(umi_weights):
-    """No UMI deduplication: sum every weight in the bucket. Pair with
-    --umi-dedup none, which makes _process_contig key the bucket by a
-    per-record synthetic UB so every BAM record contributes its weight.
-
-    Use case: SmartSeq2 BAMs without real UMIs. Paired-end BAMs are
-    handled upstream by skipping is_read2 records so a fragment is counted
-    once. The pipeline does not attempt duplicate removal: with no UMI it
-    cannot distinguish technical PCR duplicates from biologically real
-    reads at the same coordinates.
-    """
+    """No UMI deduplication"""
     return sum(umi_weights.values())
 
 
@@ -433,10 +286,7 @@ def collapse(counts, method):
 
 
 def write_matrix(counts, n_cells, out_dir, mtx_name):
-    """Write Matrix Market matrix.mtx + features.tsv. barcodes.tsv is
-    written by the caller (shared across granularities). counts values
-    are scalar; integer values are written as int, fractional as float
-    so STARsolo-style readers parse them transparently."""
+    """Write Matrix Market matrix.mtx + features.tsv"""
     os.makedirs(out_dir, exist_ok=True)
     feature_set = sorted({gid for _, gid in counts.keys()})
     feature_index = {gid: i for i, gid in enumerate(feature_set)}

@@ -1,21 +1,5 @@
 #!/usr/bin/env python3
-"""
-Simulate scRNA-seq reads from repeat elements for aligner benchmarking.
-
-Modes:
-  smartseq2 - one gzipped FASTQ per cell plus a STARsolo manifest
-  chromium  - paired R1 (barcode+UMI) and R2 (cDNA) for all cells combined
-
-Ground truth is written as a long-format TSV with columns:
-  cell_id (or cell_barcode), locus_id, repeat_id, family_id, class_id, true_count
-
-  locus_id  = transcript_id (finest granularity: bare transcript_id, e.g. AluSz6_dup1)
-  repeat_id = gene_id (coarser: multiple loci may share the same repeat_id)
-
-Memory design: GTF coordinates are loaded per-chromosome into memory as compact
-tuples (no sequences). The FASTA is streamed one chromosome at a time and only
-chromosomes containing sampled intervals are loaded.
-"""
+"""Simulate scRNA-seq reads from repeat elements for aligner benchmarking"""
 
 import argparse
 import gzip

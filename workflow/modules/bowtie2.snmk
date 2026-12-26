@@ -1,20 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Bowtie2 alignment against the feature-set pseudo-genome, followed by counting.
-
-For repeat feature_sets (repeats, genic_repeats, intergenic_repeats):
-  Counting uses count_pseudo_genome.py (samtools idxstats per pseudo-genome BAM).
-  Unique mode: only NH==1 reads are counted (BAM pre-filtered per cell).
-  Multi mode:  all mapped reads counted.
-
-For genes feature_set, featureCounts is used on the aligned BAM directly.
-
-Wildcard {multimapper_mode}: "unique" or "multi".
-
-Two independent chunking axes are supported (aligner_params.bowtie2):
-  featurecounts_cell_chunk_size  (SmartSeq2 only, default 50)
-  featurecounts_n_feature_chunks (both technologies, default 1)
-"""
+"""Bowtie2 alignment against the feature-set pseudo-genome, followed by counting"""
 
 import os.path as op
 import math

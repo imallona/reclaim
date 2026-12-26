@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""
-Merge per-cell kallisto abundance.tsv files into a feature x cell TSV,
-aggregating transcript-level est_counts by a t2g mapping (for repeat granularity).
-
-The t2g TSV has two columns (no header): transcript_id, group_id.
-For granularity=locus, this is transcript_id -> transcript_id (identity).
-For granularity=gene_id/family_id/class_id, this maps to the higher-level group.
-
-Each abundance.tsv has columns: target_id, length, eff_length, est_counts, tpm.
-Only est_counts is used. Counts for all transcripts mapping to the same group are summed.
-"""
+"""Merge per-cell kallisto abundance.tsv files into a feature x cell TSV"""
 
 import argparse
 import os
@@ -32,10 +22,7 @@ def load_t2g(t2g_path):
 
 
 def read_abundance(tsv_path, t2g):
-    """
-    Read abundance.tsv, aggregate est_counts by group via t2g.
-    Returns dict: group_id -> aggregated_count.
-    """
+    """Read abundance.tsv, aggregate est_counts by group via t2g"""
     group_counts = defaultdict(float)
     with open(tsv_path) as fh:
         next(fh)  # skip header

@@ -1,33 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Test workflow for the repeats pipeline.
-
-Reuses all production snmk modules and adds two test-specific rule sets.
-
-Dry-run validation:
-  Triggered by CI via snakemake --dry-run. Verifies the DAG can be built
-  from any config without running any actual rules.
-
-Negative control (simulate_from_genes + check_negative_control_recall):
-  Simulates reads from gene body regions using simulate_reads.py with the
-  Ensembl gene GTF instead of the repeat GTF. The ground truth is therefore
-  over gene features, not repeat elements. When the repeat quantification
-  pipeline is run on these gene reads, recall should be near zero because
-  the reads do not originate from repeat elements. This tests whether the
-  pipeline can distinguish repeat signal from genic signal.
-
-Usage (run from the workflow/ directory):
-
-  Dry-run:
-    snakemake -s ../test/workflow/Snakefile_test \
-        --configfile ../test/workflow/configs/test_negative_control.yaml \
-        --dry-run -p
-
-  Full negative control run (requires --use-conda):
-    snakemake -s ../test/workflow/Snakefile_test \
-        --configfile ../test/workflow/configs/test_negative_control.yaml \
-        --use-conda --cores 4
-"""
+"""Test workflow for the repeats pipeline"""
 
 import os
 import os.path as op
@@ -89,14 +61,7 @@ TEST_ENV = op.join(workflow.basedir, 'envs', 'test_evaluation.yaml')
 
 
 rule simulate_from_genes:
-    """
-    Negative control: simulate scRNA-seq reads from gene body regions.
-
-    Passes the Ensembl gene GTF to simulate_reads.py instead of the repeat
-    GTF. The resulting reads come from unique, non-repetitive transcribed
-    regions. Running the repeat quantification pipeline on these reads should
-    give recall near zero.
-    """
+    """Negative control"""
     conda: TEST_ENV
     input:
         gtf   = config['reference']['genes_gtf'],
@@ -131,14 +96,7 @@ rule simulate_from_genes:
 
 
 rule check_negative_control_recall:
-    """
-    Assert that the repeat pipeline reports low recall for gene-body reads.
-
-    Runs evaluate.py with the gene-body ground truth against the repeat
-    quantification output. Recall must stay below the threshold set in
-    testing.negative_control_max_recall (default 0.10). Gene reads should
-    not be falsely attributed to repeat elements.
-    """
+    """Assert that the repeat pipeline reports low recall for gene-body reads"""
     conda: TEST_ENV
     input:
         ground_truth  = op.join(neg_ctrl_dir, 'ground_truth.tsv'),

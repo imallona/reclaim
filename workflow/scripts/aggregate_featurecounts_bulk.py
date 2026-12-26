@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""
-Merge per-sample featureCounts tables into a feature x sample matrix.
-
-featureCounts groups repeat loci by gene_id; the locus map rolls gene_id up
-to family_id or class_id.
-"""
+"""Merge per-sample featureCounts tables into a feature x sample matrix"""
 
 import os
 from collections import defaultdict

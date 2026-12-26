@@ -1,13 +1,4 @@
-"""
-Snakemake dry-run tests.
-
-These tests run `snakemake --dry-run` on both the main Snakefile and the
-test Snakefile to verify that the DAG can be constructed without errors.
-They do not execute any actual rules and require only snakemake to be installed.
-
-Marked as `workflow` so they can be excluded with `-m "not workflow"` when
-snakemake is not in the PATH.
-"""
+"""Snakemake dry-run tests"""
 import os
 import subprocess
 
@@ -137,10 +128,7 @@ def test_main_snakefile_lint():
     assert 'Error' not in r.stdout, f'Snakemake lint errors:\n{r.stdout}'
 
 
-# Tagcount coverage with explicit aligner overrides. The default sim
-# configs already include starsolo_tagcount; these tests pass an aligner
-# list via --config that drops bowtie2 and keeps tagcount, exercising
-# the code path where tagcount is the only opt-in extra.
+# Tagcount coverage with explicit aligner overrides
 
 def run_dryrun_with_config(snakefile, configfile, extra_config,
                            workdir=WORKFLOW_DIR):
@@ -159,10 +147,7 @@ def run_dryrun_with_config(snakefile, configfile, extra_config,
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
 def test_main_snakefile_dryrun_chromium_with_tagcount():
-    """Chromium sim with starsolo_tagcount opted in via --config: the
-    DAG should build, fan out tagcount jobs over repeat feature_sets only
-    (genes is served by STARsolo's matrix), and pull in the bam_index
-    rule."""
+    """Chromium sim with starsolo_tagcount opted in via --config"""
     r = run_dryrun_with_config(
         os.path.join(WORKFLOW_DIR, 'Snakefile'), CHROMIUM_CFG,
         'aligners=["starsolo","kallisto","alevin","starsolo_tagcount"]')
@@ -188,10 +173,7 @@ def test_main_snakefile_dryrun_smartseq2_with_tagcount():
 @pytest.mark.workflow
 @SKIP_IF_NO_SNAKEMAKE
 def test_main_snakefile_dryrun_sc_real_with_tagcount():
-    """Real-data sc with sc_count_mode=tagcount switches starsolo_sc into
-    one-align-per-library + tagcount recount mode. Verifies the DAG
-    builds with the new bam_index include and the (genes, gene_id)
-    carve-out."""
+    """Real-data sc with sc_count_mode=tagcount switches starsolo_sc into one-align-per-library + tagcount recount mode"""
     r = run_dryrun_with_config(
         os.path.join(WORKFLOW_DIR, 'Snakefile'), TEST_SC_CFG,
         'sc_count_mode=tagcount')

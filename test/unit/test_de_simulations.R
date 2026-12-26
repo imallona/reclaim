@@ -1,9 +1,5 @@
 #!/usr/bin/env Rscript
 ## Unit tests for workflow/scripts/de_simulations.R
-##
-## Sources the helpers from the production script and uses them on small
-## synthetic matrices. Exits non-zero on any failure. Designed to require only
-## edgeR, RUVSeq, EDASeq, Biobase, and matrixStats from the edger conda env.
 
 suppressPackageStartupMessages({
   library(edgeR)
@@ -200,9 +196,6 @@ report("recovered_logfc_table aligns and NAs missing",
        && abs(rec$recovered_logfc[1] - 1.1) < 1e-9)
 
 ## TMM compresses recovered logFC under high-fraction same-sign DE
-## while gene_lib stays close to the planted value. This is the central
-## scientific claim of the coordinated-derepression panel; this test
-## locks it in at the unit level.
 set.seed(42)
 n_g <- 600
 n_r <- 200

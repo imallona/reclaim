@@ -1,10 +1,5 @@
 #!/usr/bin/env snakemake -s
-"""
-Per-cell mismatch rates from each library's BAM, aggregated to one TSV.
-
-The join to perturbations happens in the report. The caller must set
-_per_cell_mismatch_cells (cells_to_perturbation.tsv path) before include.
-"""
+"""Per-cell mismatch rates from each library's BAM"""
 
 import os.path as op
 import re
