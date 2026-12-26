@@ -1,0 +1,28 @@
+site_name: REclaim
+site_description: Repeat expression from bulk and single-cell RNA-seq
+repo_url: https://github.com/imallona/reclaim
+edit_uri: ""
+docs_dir: docs
+strict: true
+exclude_docs: |
+  methods.md
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+hooks:
+  - docs_hooks/cli_reference.py
+
+nav:
+  - Run: index.md
+  - Outputs: outputs.md
+  - Config files: config.md
+  - CLI reference: cli.md

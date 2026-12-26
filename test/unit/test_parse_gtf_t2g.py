@@ -5,9 +5,7 @@ Unit tests for workflow/scripts/parse_gtf_t2g.py
 import parse_gtf_t2g as t2g
 
 
-# ---------------------------------------------------------------------------
 # parse_attrs
-# ---------------------------------------------------------------------------
 
 def test_parse_attrs_basic_quoted():
     attrs = 'gene_id "ENSG000001"; transcript_id "ENST000001";'
@@ -45,9 +43,7 @@ def test_parse_attrs_multiple_spaces():
     assert 'gene_id' in d or True  # tolerance for whitespace variants
 
 
-# ---------------------------------------------------------------------------
 # Full pipeline via main() - use sys.argv patching and file I/O
-# ---------------------------------------------------------------------------
 
 GTF_CONTENT = """\
 chr1\trmsk\ttranscript\t101\t500\t.\t+\t.\tgene_id "AluSz6"; transcript_id "AluSz6_dup1"; family_id "Alu"; class_id "SINE";

@@ -10,9 +10,7 @@ import pytest
 import evaluate as ev
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 def write_tsv(tmp_path, name, rows, fieldnames=None):
     p = tmp_path / name
@@ -52,9 +50,7 @@ def make_locus_map(tmp_path, rows):
     return p
 
 
-# ---------------------------------------------------------------------------
 # pearson_r
-# ---------------------------------------------------------------------------
 
 def test_pearson_r_identical_vectors():
     r, p = ev.pearson_r([1, 2, 3, 4, 5], [1, 2, 3, 4, 5])
@@ -83,9 +79,7 @@ def test_pearson_r_known_value():
     assert r == pytest.approx(1.0, abs=1e-9)
 
 
-# ---------------------------------------------------------------------------
 # spearman_r
-# ---------------------------------------------------------------------------
 
 def test_spearman_r_identical_vectors():
     r, _ = ev.spearman_r([10, 20, 30], [10, 20, 30])
@@ -108,9 +102,7 @@ def test_spearman_r_too_few_points():
     assert math.isnan(r)
 
 
-# ---------------------------------------------------------------------------
 # log1p_rmse
-# ---------------------------------------------------------------------------
 
 def test_log1p_rmse_perfect():
     """Identical vectors -> RMSE = 0."""
@@ -132,9 +124,7 @@ def test_log1p_rmse_symmetric():
     assert ev.log1p_rmse(a, b) == pytest.approx(ev.log1p_rmse(b, a), rel=1e-9)
 
 
-# ---------------------------------------------------------------------------
 # detection_metrics
-# ---------------------------------------------------------------------------
 
 def test_detection_metrics_perfect_recall_and_precision():
     expressed = {'A', 'B', 'C'}
@@ -189,9 +179,7 @@ def test_detection_metrics_specificity():
     assert spec == pytest.approx(1.0)
 
 
-# ---------------------------------------------------------------------------
 # build_aligned_vectors
-# ---------------------------------------------------------------------------
 
 def test_build_aligned_vectors_zero_fill_missing():
     truth = {'c1': {'A': 5, 'B': 3}}
@@ -217,9 +205,7 @@ def test_build_aligned_vectors_missing_cell():
     assert o_vec == [0]
 
 
-# ---------------------------------------------------------------------------
 # load_ground_truth - granularity modes
-# ---------------------------------------------------------------------------
 
 GT_ROWS = [
     {'cell_id': 'c1', 'locus_id': 'AluSz6_dup1', 'repeat_id': 'AluSz6',
@@ -289,9 +275,7 @@ def test_load_ground_truth_valid_locus_ids_at_locus_granularity(tmp_path):
     assert 'AluSz6_dup2' not in truth.get('c1', {})
 
 
-# ---------------------------------------------------------------------------
 # load_count_matrix
-# ---------------------------------------------------------------------------
 
 def test_load_count_matrix_basic(tmp_path):
     p = make_count_matrix(
@@ -319,9 +303,7 @@ def test_load_count_matrix_all_features_tracked(tmp_path):
     assert 'B' in matrix_feats
 
 
-# ---------------------------------------------------------------------------
 # compute_metrics_for_subset - end-to-end
-# ---------------------------------------------------------------------------
 
 def test_compute_metrics_perfect_observer():
     truth = {'c1': {'A': 5, 'B': 3, 'C': 0}, 'c2': {'A': 1, 'B': 8, 'C': 2}}
@@ -350,9 +332,7 @@ def test_compute_metrics_returns_all_expected_keys():
         assert key in m, f"Missing key: {key}"
 
 
-# ---------------------------------------------------------------------------
 # compute_per_cell_metrics
-# ---------------------------------------------------------------------------
 
 def test_compute_per_cell_metrics_basic():
     truth = {'c1': {'A': 5, 'B': 3}, 'c2': {'A': 1}}
@@ -381,9 +361,7 @@ def test_compute_per_cell_metrics_returns_all_keys():
     assert rows[0]['pearson_r'] == pytest.approx(1.0, abs=1e-4)
 
 
-# ---------------------------------------------------------------------------
 # load_benchmark
-# ---------------------------------------------------------------------------
 
 def test_load_benchmark_existing_file(tmp_path):
     bench = tmp_path / 'bench.txt'
@@ -404,9 +382,7 @@ def test_load_benchmark_none():
     assert ev.load_benchmark(None) == {}
 
 
-# ---------------------------------------------------------------------------
 # write_tsv
-# ---------------------------------------------------------------------------
 
 def test_write_tsv_basic(tmp_path):
     rows = [{'a': 1, 'b': 2}, {'a': 3, 'b': 4}]
@@ -427,9 +403,7 @@ def test_write_tsv_empty_with_fallback_fields(tmp_path):
     assert 'x\ty' in content
 
 
-# ---------------------------------------------------------------------------
 # load_ground_truth default granularity fallback
-# ---------------------------------------------------------------------------
 
 def test_load_ground_truth_unknown_granularity_falls_back(tmp_path):
     p = make_ground_truth(tmp_path, GT_ROWS)
@@ -438,9 +412,7 @@ def test_load_ground_truth_unknown_granularity_falls_back(tmp_path):
     assert 'AluSz6' in truth['c1']
 
 
-# ---------------------------------------------------------------------------
 # main() end-to-end integration tests
-# ---------------------------------------------------------------------------
 
 def _write_gt(path):
     path.write_text(

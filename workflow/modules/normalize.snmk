@@ -33,9 +33,7 @@ def normalize_locus_map(wildcards):
                    f'{wildcards.feature_set}_locus_map.tsv')
 
 
-# ---------------------------------------------------------------------------
 # STARsolo normalisation
-# ---------------------------------------------------------------------------
 
 rule normalize_starsolo:
     conda: op.join(workflow.basedir, 'envs', 'evaluation.yaml')
@@ -100,9 +98,7 @@ rule normalize_starsolo_tagcount:
         """
 
 
-# ---------------------------------------------------------------------------
 # Kallisto normalisation - one rule, branches on sim_technology via params
-# ---------------------------------------------------------------------------
 
 if sim_technology == 'smartseq2':
     def _kallisto_norm_input(wc):
@@ -189,9 +185,7 @@ rule normalize_kallisto:
         """
 
 
-# ---------------------------------------------------------------------------
 # Alevin normalisation - one rule, branches on sim_technology via params
-# ---------------------------------------------------------------------------
 
 if sim_technology == 'smartseq2':
     def _alevin_norm_input(wc):
@@ -262,9 +256,7 @@ rule normalize_alevin:
         """
 
 
-# ---------------------------------------------------------------------------
 # Bowtie2 normalisation - one rule, branches on sim_technology via input path
-# ---------------------------------------------------------------------------
 
 if sim_technology == 'smartseq2':
     _bowtie2_norm_input = lambda wc: op.join(
@@ -294,9 +286,7 @@ rule normalize_bowtie2:
         """
 
 
-# ---------------------------------------------------------------------------
 # STARsolo locus-level counting via BAM coordinate overlap
-# ---------------------------------------------------------------------------
 
 rule normalize_starsolo_locus:
     """Count reads per locus from STARsolo BAM using locus_map interval overlap."""

@@ -2,121 +2,34 @@
 
 **Repetitive element quantification in bulk and single-cell RNA-seq.**
 
-REclaim (REpetitive Elements + claim) is a Snakemake pipeline for systematic analysis of repeat RNA expression.
-
-## Overview
-
-A single `Snakefile` drives five pipeline modes selected by `pipeline_type` in the config:
-
-- `simulation` - simulate reads from repeat loci (SmartSeq2 or 10x Chromium), align, and evaluate against ground truth
-- `bulk` - download FASTQs from SRA (paired or single, set via `real_data.library_layout`), align with STAR/kallisto/salmon, quantify repeats
-- `sc` - download 10x Chromium FASTQs from SRA, run STARsolo and kallisto|bustools
-- `noise_report` - render a noise sweep HTML report across multiple simulation runs
-- `de_simulation` - count-level power benchmark for repeat differential expression under varying gene and repeat library sizes
-
-For method details see [docs/methods.md](docs/methods.md). The configs, reports and figures of the accompanying analysis are in [imallona/reclaim_analysis](https://github.com/imallona/reclaim_analysis) (private).
-
-## Requirements
-
-- Snakemake 8+
-- conda / mamba (for --use-conda)
-
-All other dependencies are installed automatically via per-rule conda environments.
-
-## Running
-
-### Via Makefile (recommended)
-
-A `Makefile` at the project root orchestrates all configs and renders reports.
+## TL;DR
 
 ```
-# Run everything (all simulations + noise sweep + reports)
-make
+git clone https://github.com/imallona/reclaim && cd reclaim
+conda env create -f environment.yaml && conda activate reclaim
 
-# Individual targets
-make simulation_smartseq2      # SmartSeq2 base simulation
-make simulation_chromium       # Chromium base simulation
-make noise_smartseq2           # SmartSeq2 noise sweep (0%, 1%, 5%, 10% mutation rate)
-make noise_chromium            # Chromium noise sweep
-make report_noise_smartseq2    # Render SmartSeq2 noise sweep HTML report
-make report_noise_chromium     # Render Chromium noise sweep HTML report
-make help                      # List all targets
+# bulk: STAR and featureCounts, unique reads
+reclaim quant --bulk --fastq a_R1.fastq.gz a_R2.fastq.gz b_R1.fastq.gz b_R2.fastq.gz --outdir out
+
+# bulk with salmon: about 12 GB of RAM instead of 56 GB
+reclaim quant --bulk --fastq *.fastq.gz --outdir out --low-memory
+
+# 10x Chromium: STARsolo
+reclaim quant --chromium --fastq s1_S1_L001_R1_001.fastq.gz s1_S1_L001_R2_001.fastq.gz --outdir out
+
+# Smart-seq2: one cell per file or pair
+reclaim quant --smartseq2 --fastq cells/*.fastq.gz --outdir out
+
+# simulated reads with known counts, then count them
+reclaim simulate --chromium --chromosomes chr10 --outdir sim
+reclaim quant --chromium --samples sim/samples.tsv --chromosomes chr10 --outdir sim_counts
 ```
 
-Tune parallelism with `make CORES=20`. The Makefile activates the `snakemake` conda environment automatically.
+Documentation: <https://imallona.github.io/reclaim/>.
 
-### Memory-aware scheduling
+REclaim (REpetitive Elements + claim) counts repeats and genes per family, subfamily or locus. Mates are paired by `_R1`/`_R2` or `_1`/`_2` in the file name, and a sample sheet (`--samples`) replaces `--fastq` when names do not follow that. Snakemake 8 or later and conda are the only requirements; references, indices and tools are downloaded and built on the first run. STAR with unique reads is the default because it was the most accurate and among the cheapest quantifiers in simulations with known repeat expression.
 
-Alignment rules and the report rule declare `resources: mem_mb` from `resources.max_mem_mb` (override the report budget with `resources.report_mem_mb`). Pass `--resources mem_mb=N` to cap the concurrent sum, for example `--resources mem_mb=16000` on a 16 GB host.
-
-### Manually
-
-```
-source ~/miniconda3/etc/profile.d/conda.sh
-conda activate snakemake
-cd workflow
-
-# simulation
-snakemake --configfile configs/simulation_smartseq2.yaml --use-conda --cores 10
-snakemake --configfile configs/simulation_chromium.yaml  --use-conda --cores 10
-
-# bulk and single-cell real data
-snakemake --configfile ../test/workflow/configs/test_bulk_paired_end.yaml --use-conda --cores 10
-snakemake --configfile ../test/workflow/configs/test_sc.yaml --use-conda --cores 10
-```
-
-The simulation evaluation report is written to `{base}/evaluation/evaluation_report.html`. Bulk and SC reports are written to `{base}/{report.output}`.
-
-## Configuration
-
-Simulation configs are under `workflow/configs/`:
-
-| File | Technology | Cells | Expressed loci/cell | Mutation rate |
-|---|---|---|---|---|
-| `simulation_smartseq2.yaml` | SmartSeq2 | 100 | 500 | 0.1% |
-| `simulation_chromium.yaml`  | 10x Chromium | 100 | 500 | 0.1% |
-| `simulation_smartseq2_noise_0pct.yaml` | SmartSeq2 | 100 | 500 | 0% |
-| `simulation_smartseq2_noise_1pct.yaml` | SmartSeq2 | 100 | 500 | 1% |
-| `simulation_smartseq2_noise_5pct.yaml` | SmartSeq2 | 100 | 500 | 5% |
-| `simulation_smartseq2_noise_10pct.yaml` | SmartSeq2 | 100 | 500 | 10% |
-| `simulation_chromium_noise_0pct.yaml` | 10x Chromium | 100 | 500 | 0% |
-| `simulation_chromium_noise_1pct.yaml` | 10x Chromium | 100 | 500 | 1% |
-| `simulation_chromium_noise_5pct.yaml` | 10x Chromium | 100 | 500 | 5% |
-| `simulation_chromium_noise_10pct.yaml` | 10x Chromium | 100 | 500 | 10% |
-
-### Real data
-
-`pipeline_type: bulk` and `pipeline_type: sc` download the SRA runs listed under `dataset.samples`, align them and count repeats and genes. `real_data.max_spots` keeps the first spots of each run for a quick check. An optional `report` block renders a user-supplied R Markdown file on the count tables. `test/workflow/configs/` has one config per mode.
-
-Key config parameters (shared across pipeline types):
-
-- `pipeline_type`: `simulation`, `bulk`, `sc`, `noise_report`, or `de_simulation`.
-- `base`: run-specific output directory.
-- `indices_base`: shared directory for aligner indices. Multiple runs can share one index.
-- `feature_sets`: which repeat subsets to quantify (`repeats`, `genic_repeats`, `intergenic_repeats`).
-- `granularities`: aggregation levels (`gene_id`, `family_id`, `class_id`).
-
-Simulation-specific:
-
-- `simulation.mutation_rate`: per-base substitution rate applied to simulated reads.
-
-Bulk-specific (`real_data`):
-
-- `library_layout`: `paired` (default) or `single`.
-
-SC-specific (`real_data`):
-
-- `sc_cbumi_index`: fasterq-dump file number containing CB+UMI (default `2`).
-- `sc_cdna_index`: fasterq-dump file number containing cDNA (default `3`).
-- `cb_length`, `umi_length`: barcode and UMI lengths. Single source of truth for both STARsolo (`--soloCBlen`/`--soloUMIlen`) and kallisto bus (`-x 0,0,cb:0,cb,cb+umi:1,0,0` custom geometry), so both aligners stay in sync if you change the chemistry.
-
-## Extra modules
-
-A simulation config can list Snakemake files under `extra_modules`. Each file is included after the simulation modules, can use their outputs, and appends a function returning its targets to `extra_module_outputs`.
-
-## Testing
-
-Unit tests, integration tests, and Snakemake dry-run tests are in the `test/` directory. See [test/README.md](test/README.md) for details on design, coverage, and how to run the tests.
+The command runs a Snakemake workflow, which can also score STARsolo, kallisto, salmon alevin and Bowtie 2 against simulated truth and download public runs from SRA. Those modes take a config file, see the documentation and [docs/methods.md](docs/methods.md). The analyses of the accompanying note are in [imallona/reclaim_analysis](https://github.com/imallona/reclaim_analysis) (private).
 
 ## Contact
 

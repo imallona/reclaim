@@ -11,9 +11,7 @@ SCRIPTS_DIR = os.path.abspath(
 )
 EVALUATE = os.path.join(SCRIPTS_DIR, 'evaluate.py')
 
-# ---------------------------------------------------------------------------
 # Shared fixture: build the scenario files
-# ---------------------------------------------------------------------------
 
 GROUND_TRUTH_ROWS = [
     # cell_id, locus_id, repeat_id (=gene_id), family_id, class_id, true_count
@@ -86,9 +84,7 @@ GENIC_OBSERVED_LOCUS = {
 }
 
 
-# ---------------------------------------------------------------------------
 # File-writing helpers
-# ---------------------------------------------------------------------------
 
 def write_ground_truth(tmp_path):
     p = tmp_path / 'ground_truth.tsv'
@@ -150,9 +146,7 @@ def parse_float(v):
         return float('nan')
 
 
-# ---------------------------------------------------------------------------
 # Test 1: Structural - gene_id overlap between genic and intergenic locus_maps
-# ---------------------------------------------------------------------------
 
 def test_gene_ids_overlap_between_genic_and_intergenic_locus_maps():
     """Documents the structural precondition for the bug"""
@@ -179,9 +173,7 @@ def test_full_locus_map_partitions_at_locus_level_not_gene_id():
     assert genic_gene_ids & intergenic_gene_ids != set()
 
 
-# ---------------------------------------------------------------------------
 # Test 2: Full repeats, gene_id - perfect observer -> perfect metrics (baseline)
-# ---------------------------------------------------------------------------
 
 def test_full_repeats_gene_id_perfect_observer_gives_perfect_metrics(tmp_path):
     """Sanity baseline"""
@@ -195,9 +187,7 @@ def test_full_repeats_gene_id_perfect_observer_gives_perfect_metrics(tmp_path):
     assert parse_float(m['log1p_rmse']) == pytest.approx(0.0, abs=1e-4)
 
 
-# ---------------------------------------------------------------------------
 # Test 3: Genic repeats, locus granularity - perfect observer -> perfect metrics
-# ---------------------------------------------------------------------------
 
 def test_genic_repeats_locus_granularity_perfect_observer(tmp_path):
     """At locus level, a perfect genic observer should give perfect metrics"""
@@ -210,7 +200,6 @@ def test_genic_repeats_locus_granularity_perfect_observer(tmp_path):
     assert parse_float(m['precision']) == pytest.approx(1.0, abs=1e-4)
 
 
-# ---------------------------------------------------------------------------
 
 def test_genic_repeats_gene_id_perfect_genic_observer_gives_perfect_metrics(tmp_path):
     """Core regression test for the locus-level filtering fix"""
@@ -233,9 +222,7 @@ def test_genic_repeats_gene_id_perfect_genic_observer_gives_perfect_metrics(tmp_
     assert rmse == pytest.approx(0.0, abs=1e-4), f'log1p_rmse={rmse}'
 
 
-# ---------------------------------------------------------------------------
 # Test 5: Intergenic repeats, gene_id - same fix applies
-# ---------------------------------------------------------------------------
 
 def test_intergenic_repeats_gene_id_perfect_intergenic_observer_gives_perfect_metrics(tmp_path):
     """Mirror of test 4 for the intergenic subset"""
@@ -252,7 +239,6 @@ def test_intergenic_repeats_gene_id_perfect_intergenic_observer_gives_perfect_me
     assert parse_float(m['precision']) == pytest.approx(1.0, abs=1e-4)
 
 
-# ---------------------------------------------------------------------------
 
 def test_subset_metrics_not_lower_than_full_for_perfect_observer(tmp_path):
     """Metamorphic property"""
