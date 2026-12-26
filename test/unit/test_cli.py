@@ -71,6 +71,13 @@ def test_fastq_arguments_pair_mates(tmp_path):
     assert samples['c'] == [(str(tmp_path / 'c.fastq.gz'), None)]
 
 
+def test_fastq_arguments_pair_bare_mates(tmp_path):
+    files = touch(tmp_path, ['R1.fastq.gz', 'R2.fastq.gz'])
+    samples = cli.samples_from_fastqs(files, 'chromium')
+    assert samples == {tmp_path.name: [(str(tmp_path / 'R1.fastq.gz'),
+                                        str(tmp_path / 'R2.fastq.gz'))]}
+
+
 def test_fastq_arguments_join_chromium_lanes(tmp_path):
     files = touch(tmp_path, ['s1_S1_L001_R1_001.fastq.gz', 's1_S1_L001_R2_001.fastq.gz',
                              's1_S1_L002_R1_001.fastq.gz', 's1_S1_L002_R2_001.fastq.gz'])

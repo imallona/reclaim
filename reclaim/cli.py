@@ -64,6 +64,7 @@ def read_samples(path):
 
 
 MATE = re.compile(r'^(?P<stem>.+?)[._]R?(?P<mate>[12])(?:_001)?\.(?:fastq|fq)(?:\.gz)?$')
+BARE_MATE = re.compile(r'^R(?P<mate>[12])(?:_001)?\.(?:fastq|fq)(?:\.gz)?$')
 LANE = re.compile(r'(?:_S\d+)?_L\d{3}$')
 
 
@@ -71,6 +72,7 @@ def samples_from_fastqs(paths, technology):
     """Group FASTQ files into {sample: [(fastq_1, fastq_2 or None), ...]} by file name.
 
     Mates are told apart by _R1/_R2 or _1/_2; chromium lanes (_S1_L001) join one sample.
+    Files named R1/R2 alone take the folder name as sample.
     """
     units = defaultdict(dict)
     for path in paths:
@@ -78,8 +80,13 @@ def samples_from_fastqs(paths, technology):
         if not fastq.exists():
             sys.exit(f'reclaim: {fastq} does not exist')
         match = MATE.match(fastq.name)
-        stem = match['stem'] if match else re.sub(r'\.(fastq|fq)(\.gz)?$', '', fastq.name)
-        mate = match['mate'] if match else '1'
+        bare = BARE_MATE.match(fastq.name)
+        if match:
+            stem, mate = match['stem'], match['mate']
+        elif bare:
+            stem, mate = fastq.parent.name, bare['mate']
+        else:
+            stem, mate = re.sub(r'\.(fastq|fq)(\.gz)?$', '', fastq.name), '1'
         if mate in units[stem]:
             sys.exit(f'reclaim: two files named like read {mate} of {stem}')
         units[stem][mate] = str(fastq)
