@@ -4,9 +4,6 @@ repo_url: https://github.com/imallona/reclaim
 edit_uri: ""
 docs_dir: docs
 strict: true
-exclude_docs: |
-  methods.md
-
 theme:
   name: material
   features:
@@ -26,3 +23,4 @@ nav:
   - Outputs: outputs.md
   - Config files: config.md
   - CLI reference: cli.md
+  - Methods: methods.md
